@@ -8,7 +8,7 @@
 
 ## 1. Overview & Service Relationship
 
-The **Resume Builder Service** runs as a dedicated Python microservice designed to serve as an internal high-performance tool for `be-jobseeker`.
+The **Resume Builder Service** runs as a dedicated Python microservice designed to serve as an internal high-performance engine for `be-jobseeker`.
 
 ```
 [be-jobseeker (Hono / Node.js)]
@@ -17,11 +17,12 @@ The **Resume Builder Service** runs as a dedicated Python microservice designed 
        │ Header: X-Internal-API-Key: secret_token
        ▼
 [resume-builder (FastAPI / Python)]
-       ├── 1. LLM Provider (DeepSeek-R1 / Claude 3.5 Sonnet)
-       ├── 2. Automated Quality Checker (Critic Agent)
-       └── 3. Deterministic PDF Compiler (Typst Engine)
+       ├── 1. Career Strategist LLM (DeepSeek-R1 / Claude 3.7 Sonnet)
+       ├── 2. Document Architect LLM (Claude 3.5 Sonnet / DeepSeek-V3)
+       ├── 3. Typst Native Compiler Engine (< 25ms vector build)
+       └── 4. Automated Quality Critic & Compiler Inspector
        │
-       ▼ Returns { tailored_json, quality_score, pdf_base64 }
+       ▼ Returns { typst_markup, pdf_base64, quality_score, page_count }
 [be-jobseeker]
        │
        ▼ Stores PDF to Cloudflare R2 & attaches to Application Task
@@ -31,9 +32,9 @@ The **Resume Builder Service** runs as a dedicated Python microservice designed 
 
 ## 2. API Endpoints
 
-### 2.1 Full Tailoring & Compilation Pipeline
+### 2.1 Full Fluid Tailoring & Compilation Pipeline
 * **Endpoint:** `POST /api/v1/tailor`
-* **Description:** Executes the full 3-phase pipeline: strategic generation, critic evaluation with auto-correction, and deterministic PDF compilation.
+* **Description:** Executes the full 4-stage fluid synthesis: strategic content generation, fluid Typst document architecture, native compiler execution, and closed-loop quality/layout inspection.
 * **Headers:**
   ```http
   Content-Type: application/json
@@ -80,11 +81,17 @@ The **Resume Builder Service** runs as a dedicated Python microservice designed 
   },
   "job_description": "We are seeking a Senior Distributed Systems Engineer to scale our core event ledger. Must have 5+ years with Go, Kafka, Kubernetes, and high-throughput databases. Experience with zero-downtime migrations required.",
   "options": {
-    "template": "senior_tech_lead",
     "page_target": 1,
-    "pass_threshold": 80,
+    "style_intent": {
+      "density": "compact",
+      "visual_tone": "modern_technical",
+      "accent_color": "#0f172a"
+    },
+    "pass_threshold": 85,
     "max_retries": 2,
-    "preferred_provider": "DEEPSEEK"
+    "strategist_provider": "DEEPSEEK",
+    "architect_provider": "ANTHROPIC",
+    "critic_provider": "DEEPSEEK"
   }
 }
 ```
@@ -94,59 +101,88 @@ The **Resume Builder Service** runs as a dedicated Python microservice designed 
 {
   "success": true,
   "data": {
-    "overall_quality_score": 92,
-    "evaluation_summary": "Passed all 5 pillars with 88% ATS keyword coverage and 85% Google X-Y-Z metric density.",
+    "overall_quality_score": 93,
+    "passed": true,
+    "page_count": 1,
     "iterations_required": 1,
-    "tailored_resume_json": {
-      "headline": "Senior Distributed Systems Engineer",
-      "summary": "Distributed systems engineer with 7 years of experience architecting fault-tolerant event streaming backends. Proven track record scaling Go and Kafka microservices to 50k+ QPS with 99.99% uptime.",
-      "technical_skills": {
-        "Languages": ["Go (Golang)", "Python", "SQL", "Bash"],
-        "Distributed Systems & Streaming": ["Apache Kafka", "gRPC", "RabbitMQ", "Event-Driven Architecture"],
-        "Cloud & Infrastructure": ["Kubernetes (K8s)", "Docker", "AWS (EKS, Lambda, S3)", "Terraform"],
-        "Databases & Storage": ["PostgreSQL", "Redis", "Elasticsearch"]
-      },
-      "experiences": [ ... ]
+    "evaluation_summary": "Passed all 5 pillars with 91% ATS keyword coverage, 86% Google X-Y-Z metric density, and strict 1-page budget adherence.",
+    "audit_report": {
+      "ats_keyword_pillar": { "score": 24, "status": "PASSED", "feedback": "Strong coverage of Go, Kafka, K8s, and event-driven patterns." },
+      "metric_density_pillar": { "score": 23, "status": "PASSED", "feedback": "86% of bullets have measured quantitative metrics." },
+      "human_tone_pillar": { "score": 19, "status": "PASSED", "feedback": "Natural technical authority, zero robotic clichés." },
+      "plausibility_pillar": { "score": 19, "status": "PASSED", "feedback": "Grounded in historical tenure and plausible tech extensions." },
+      "page_budget_pillar": { "score": 10, "status": "PASSED", "feedback": "Perfect 1-page vertical fill without overflow." }
     },
-    "pdf_base64": "JVBERi0xLjQKJcTl8uXr... [Valid PDF Binary Stream]",
-    "pdf_byte_size": 42190
+    "typst_markup": "#set page(paper: \"us-letter\", margin: (x: 1.5cm, y: 1.4cm))\n#set text(font: (\"Inter\", \"Helvetica\"), size: 9.8pt)...\n",
+    "pdf_base64": "JVBERi0xLjQKJcTl8uXr... [Valid Vector PDF Binary Stream]",
+    "pdf_byte_size": 39820,
+    "compilation_time_ms": 21.4
   }
 }
 ```
 
 ---
 
-### 2.2 Standalone Quality Inspection Endpoint
-* **Endpoint:** `POST /api/v1/inspect`
-* **Description:** Scores an existing resume JSON against a JD without regenerating or compiling PDF.
+### 2.2 Direct Typst Compilation Endpoint
+* **Endpoint:** `POST /api/v1/compile-typst`
+* **Description:** Compiles raw Typst markup directly to PDF without invoking LLMs (useful for quick previews, agent manual edits, or re-renders).
 * **Request Body:**
 ```json
 {
-  "resume_json": { ... },
-  "job_description": "We are seeking a Senior Distributed Systems Engineer..."
+  "typst_markup": "#set page(paper: \"us-letter\")...\n#text(size: 14pt, weight: \"bold\")[Alex Morgan]"
 }
 ```
-* **Response (`200 OK`):** Returns full `QualityAuditResult` with scores per pillar and actionable feedback.
+* **Response (`200 OK`):**
+```json
+{
+  "success": true,
+  "data": {
+    "page_count": 1,
+    "compilation_time_ms": 18.2,
+    "pdf_base64": "JVBERi0xLjQKJcTl8uXr...",
+    "pdf_byte_size": 38410
+  }
+}
+```
 
 ---
 
-### 2.3 Standalone PDF Compilation Endpoint
-* **Endpoint:** `POST /api/v1/render`
-* **Description:** Compiles verified resume JSON into PDF using a specified template (`senior_tech_lead`, `executive_architect`, `modern_senior`).
-* **Response:** Returns `application/pdf` binary stream or JSON with base64.
+### 2.3 Standalone Quality Inspection Endpoint
+* **Endpoint:** `POST /api/v1/inspect`
+* **Description:** Scores existing resume content or Typst code against a JD without regenerating.
+* **Request Body:**
+```json
+{
+  "typst_markup": "...",
+  "job_description": "We are seeking a Senior Distributed Systems Engineer...",
+  "page_target": 1
+}
+```
+* **Response (`200 OK`):** Returns full `QualityAuditResult` with scores per pillar and actionable critique.
 
 ---
 
 ### 2.4 Model Discovery Endpoint
 * **Endpoint:** `GET /api/v1/models`
-* **Description:** Lists all registered and configured frontier models, critic models, and templates.
+* **Description:** Lists all registered and configured LLM providers, supported roles, and compiler availability.
 * **Response (`200 OK`):**
 ```json
 {
   "success": true,
   "available_providers": ["DEEPSEEK", "ANTHROPIC", "OPENAI", "GEMINI", "MOCK"],
-  "available_templates": ["senior_tech_lead", "executive_architect", "modern_senior"],
-  "default_generator": "deepseek-reasoner",
-  "default_critic": "deepseek-chat"
+  "roles": {
+    "strategist": ["deepseek-reasoner", "claude-3-7-sonnet", "gpt-4o", "o3-mini"],
+    "architect": ["claude-3-5-sonnet", "deepseek-chat", "gpt-4o"],
+    "critic": ["deepseek-chat", "claude-3-5-haiku", "gpt-4o-mini"]
+  },
+  "default_configuration": {
+    "strategist": "DEEPSEEK (deepseek-reasoner)",
+    "architect": "ANTHROPIC (claude-3-5-sonnet)",
+    "critic": "DEEPSEEK (deepseek-chat)"
+  },
+  "typst_compiler": {
+    "available": true,
+    "version": "0.11.0+"
+  }
 }
 ```

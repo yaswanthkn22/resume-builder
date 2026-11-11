@@ -4,76 +4,86 @@ High-performance internal AI service for the **Reverse Recruiting as a Service**
 
 Generates **ATS-optimized, human-sounding, metric-dense tailored resumes** for experienced technical candidates (averaging **5 to 7 years of professional experience**) by semantically projecting candidate capabilities against target Job Descriptions (JDs).
 
-Built with **Python 3.11+**, **FastAPI**, **Pydantic v2**, **Multi-Provider LLM Factory Architecture**, and **Typst** deterministic PDF compilation.
+Built with **Python 3.11+**, **FastAPI**, **Pydantic v2**, **Multi-Provider LLM Factory Architecture**, and **Fluid Delegated Typst Synthesis** with native vector compilation.
 
 ---
 
 ## 🏛️ System Architecture & Workflow Pipeline
+
+Rather than forcing experienced profiles into rigid, static template slots (which fail for senior promotions, patents, or varying company cultures), the service delegates document generation across specialized LLM agents and a native typesetting compiler:
 
 ```
   Job Description (JD) + Fluid Candidate Profile
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ 1. Semantic JD Decomposition (Strategist Prompt)            │  <-- Frontier Reasoning Model
-│ • Extracts core competencies & implicit architectural needs │     (DeepSeek-R1 / o3-mini)
-│ • Identifies seniority signals & primary ATS keywords       │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 2. Human-Touch Structured Generation                        │  <-- Frontier Copywriter Model
-│ • Strict Pydantic JSON schema output                        │     (Claude 3.5 Sonnet / DeepSeek-V3)
+│ 1. Career Strategist & Content Writer (Frontier LLM)        │  <-- DeepSeek-R1 / Claude 3.7 Sonnet / GPT-4o
+│ • Semantically dissects Job Description & implicit needs    │
 │ • Google X-Y-Z metric formula (Accomplished X by doing Y)   │
-│ • Fluid projection: Assumes candidate is capable of role    │
+│ • Projects candidate authority; issues "Styling Intent"     │
 └──────────────────────────────┬──────────────────────────────┘
-                               │
+                               │ Structured Content + Styling Intent
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ 3. Automated Quality & ATS Checker (Critic Agent)           │  <-- Evaluation Rubric (100 Pts)
-│ • Pillar 1: ATS Keyword Coverage (≥ 80% critical match)     │
-│ • Pillar 2: Metric Density (≥ 70% bullets quantified)       │
-│ • Pillar 3: Human Tone Audit (Zero AI cliches)              │
-│ • Pillar 4: Plausibility & Career Grounding                 │
-│ • Pillar 5: Page Length Budget (1-page or 2-page fit)       │
+│ 2. Document Architect & Typographic Designer (LLM)          │  <-- Claude 3.5 Sonnet / DeepSeek-V3 / GPT-4o
+│ • Synthesizes complete, fluid Typst markup (.typ)           │
+│ • Dynamically formats promotions, systems, open-source grids│
+│ • Enforces strict line budgeting & vertical rhythm          │
+└──────────────────────────────┬──────────────────────────────┘
+                               │ Fluid Typst Source Code (.typ)
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ 3. Deterministic Typst Compiler (Native Engine)             │  <-- Sub-25ms Native Binary Compiler
+│ • Compiles .typ source code to vector PDF in < 25ms         │
+│ • 100% selectable UTF-8 vector text (Flawless ATS parsing)  │
+│ • Emits syntax diagnostics & exact rendered page count      │
 └──────────────────────────────┬──────────────────────────────┘
                                │
                ┌───────────────┴───────────────┐
-          [Fails Checks]                  [Passes All]
+         [Compile Error /                [Compile OK]
+          Page Overflow]                       │
+               │                               ▼
+               │                ┌─────────────────────────────┐
+               │                │ 4. Automated Quality Critic │  <-- 5-Pillar Rubric (100 Pts)
+               │                │    & ATS Inspector          │
+               │                └──────────────┬──────────────┘
                │                               │
-               ▼                               ▼
-    Critique Feedback Loop           ┌─────────────────────────────────────────┐
-    (Max 2 automated retries)        │ 4. Deterministic PDF Engine (Typst)     │
-                                     │ • senior_tech_lead / executive / modern │
-                                     │ • 100% selectable vector text           │
-                                     │ • Flawless ATS parser compatibility     │
-                                     └─────────────────────────────────────────┘
+               │                 ┌─────────────┴─────────────┐
+               │              [Fails Rubric]           [Passes ≥ 85%]
+               │                 │                           │
+               ▼                 ▼                           ▼
+        ┌──────────────────────────────┐              ┌──────────────┐
+        │ Self-Healing Feedback Loop   │              │ Return Final │
+        │ Feeds compiler diagnostics + │              │ Vector PDF   │
+        │ Critic audit back to Model 2 │              │ + Typst Code │
+        │ (Automated retry max 2x)     │              └──────────────┘
+        └──────────────────────────────┘
 ```
 
 ---
 
 ## 💎 Key Engineering Principles & Decisions
 
-### 1. Frontier Models Over Two-Tier Degradation
-Rather than having a cheap model rewrite resume content, the **Frontier Model generates the final structured copy directly**. At ~800 output tokens per resume, API costs are negligible (~$0.005 to $0.02 / resume), while the human nuance, active verbs, and quantitative density remain elite.
+### 1. Fluid Typst Synthesis Over Rigid Templates
+Static templates (e.g. Jinja/HTML or fixed LaTeX) artificially constrain experienced candidates with diverse career milestones (internal promotions, patents, open-source projects) and frequently suffer from awkward "1.2 page" layout spillage.  
+Instead, **Model 2 directly writes clean Typst markup** tailored dynamically to the candidate's career narrative and target role density.
 
-### 2. Fluid Base Resume Projection
-Our candidates possess 5 to 7 years of deep engineering background. The base profile serves as a **fluid factual reference**, not a rigid cage. The AI strategically reframes historical systems, highlights matching architectural paradigms, and projects the candidate as the natural fit for the role.
+### 2. Multi-Stage Agent Specialization
+* **Model 1 (Career Strategist):** Frontier reasoning model focusing on deep semantic alignment, executive pitching, and metric-dense bullet points.
+* **Model 2 (Document Architect):** High-precision code/markup model generating compliant, elegant Typst layouts.
+* **Model 3 (Quality Critic):** Objective auditor scoring the resume against our 5-pillar rubric.
 
-### 3. Senior Career Templates (5 to 7 YOE Focus)
-Generic junior 1-column templates (like classic Jake's Resume) fail for senior engineers because they cannot represent **internal promotions**, waste vertical space on education, and lack **Grouped Technical Competencies** blocks. We provide 3 dedicated senior templates:
-* **`senior_tech_lead`:** High-density single-column with promotion timelines, architectural tag chips, and Google X-Y-Z impact bullets.
-* **`executive_architect`:** Emphasizes business outcomes ($ saved, revenue unlocked) and system-wide SLAs (99.99% uptime, latency p99).
-* **`modern_senior`:** Clean modern Grotesk typography with adaptive 1-page or 2-page pagination.
+### 3. Sub-25ms Vector PDF Compilation with Native Typst
+Typst generates pristine vector-grade PDFs in **~15–30 milliseconds** with 100% selectable UTF-8 text streams parseable by all major ATS parsers (Workday, Greenhouse, Lever, Taleo), completely eliminating the rendering latency and memory overhead of headless Chromium / Puppeteer.
 
-### 4. Deterministic PDF Rendering Over Generative LaTeX
-LLMs **never** output raw PDF bytes or arbitrary LaTeX. The LLM outputs verified Pydantic JSON, which is compiled deterministically through **Typst** in **< 30 milliseconds** with guaranteed 100% selectable text, zero syntax errors, and zero margin breaks.
+### 4. Automated Self-Healing Error Recovery
+If the Typst compiler outputs a syntax warning or page overflow (e.g. 2 pages when 1 was requested), or if the Critic flags an omitted critical ATS keyword, the compiler's diagnostic output and structured critique are automatically injected back into Model 2 for immediate correction (up to 2 retries).
 
 ### 5. Multi-Provider Factory Architecture
 Clean Strategy & Factory patterns decouple business logic from specific AI vendors:
-* **DeepSeek:** `deepseek-reasoner` (R1) for JD decomposition, `deepseek-chat` (V3) for generation.
-* **Anthropic:** `claude-3-5-sonnet` / `claude-3-7-sonnet` for natural human voice.
-* **OpenAI:** `gpt-4o`, `o3-mini` for structured JSON adherence.
+* **DeepSeek:** `deepseek-reasoner` (R1) for JD reasoning, `deepseek-chat` (V3) for fast generation.
+* **Anthropic:** `claude-3-7-sonnet` / `claude-3-5-sonnet` for natural human voice and Typst design.
+* **OpenAI:** `gpt-4o`, `o3-mini` for structured generation.
 * **Google:** `gemini-2.0-flash` for high-throughput batching.
 * **Mock:** Deterministic mock provider for local unit testing without API costs.
 
@@ -83,10 +93,10 @@ Clean Strategy & Factory patterns decouple business logic from specific AI vendo
 
 | Document | Title & Focus |
 | :--- | :--- |
-| [ADR 01](docs/01-architecture-and-llm-strategy.md) | **System Architecture & LLM Orchestration Strategy** (Frontier reasoning, fluid projection, multi-provider factory) |
-| [ADR 02](docs/02-senior-career-templates-and-pdf-engine.md) | **Senior Career Resume Templates & Deterministic PDF Engine** (5–7 YOE anatomy, Typst vs Weasyprint, ATS rules) |
-| [ADR 03](docs/03-quality-checker-and-scoring-rubric.md) | **Automated Quality Checker & Self-Correction Feedback Loop** (5-pillar rubric, Critic agent, iterative refinement) |
-| [ADR 04](docs/04-api-and-be-jobseeker-integration.md) | **API Contract & `be-jobseeker` Integration** (REST endpoints, JSON schemas, internal service auth) |
+| [ADR 01](docs/01-architecture-and-llm-strategy.md) | **System Architecture & LLM Orchestration Strategy** (Multi-stage synthesis, fluid projection, multi-provider factory) |
+| [ADR 02](docs/02-senior-career-templates-and-pdf-engine.md) | **Fluid Delegated Typst Document Synthesis & Self-Healing Engine** (Why static templates fail for 5–7 YOE, Typst advantages, self-healing loop) |
+| [ADR 03](docs/03-quality-checker-and-scoring-rubric.md) | **Automated Quality Checker, Document Inspector & Self-Correction Feedback Loop** (5-pillar rubric, compiler diagnostics, closed loop) |
+| [ADR 04](docs/04-api-and-be-jobseeker-integration.md) | **API Contract & `be-jobseeker` Integration** (REST endpoints, Typst compilation payloads, internal service auth) |
 
 ---
 
@@ -94,11 +104,11 @@ Clean Strategy & Factory patterns decouple business logic from specific AI vendo
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/v1/tailor` | **Full Pipeline:** Strategic generation + Quality audit + Typst PDF compilation |
-| `POST` | `/api/v1/inspect` | **Standalone Critic:** Scores any resume against a JD with 5-pillar breakdown |
-| `POST` | `/api/v1/render` | **Standalone Compiler:** Compiles verified JSON into PDF using chosen template |
-| `GET` | `/api/v1/models` | **Discovery:** Lists registered LLM providers and available templates |
-| `GET` | `/health` | **Health Check:** Returns service uptime and model availability |
+| `POST` | `/api/v1/tailor` | **Full Pipeline:** Strategic generation + Fluid Typst design + Compiler + Quality audit |
+| `POST` | `/api/v1/compile-typst` | **Direct Compiler:** Compiles raw Typst markup directly to PDF in < 25ms |
+| `POST` | `/api/v1/inspect` | **Standalone Critic:** Scores any resume/Typst code against a JD with 5-pillar breakdown |
+| `GET` | `/api/v1/models` | **Discovery:** Lists registered LLM providers, supported model roles, and compiler health |
+| `GET` | `/health` | **Health Check:** Returns service uptime and compiler status |
 
 ---
 
@@ -106,7 +116,7 @@ Clean Strategy & Factory patterns decouple business logic from specific AI vendo
 
 ### 1. Requirements
 * Python 3.11+
-* Typst CLI (or Docker container)
+* Typst CLI (`typst` on PATH or via python `typst` package)
 
 ### 2. Setup Virtual Environment
 ```bash
@@ -132,7 +142,8 @@ DEEPSEEK_API_KEY=your_deepseek_api_key
 ANTHROPIC_API_KEY=your_anthropic_api_key
 OPENAI_API_KEY=your_openai_api_key
 
-DEFAULT_GENERATOR_PROVIDER=DEEPSEEK
+DEFAULT_STRATEGIST_PROVIDER=DEEPSEEK
+DEFAULT_ARCHITECT_PROVIDER=ANTHROPIC
 DEFAULT_CRITIC_PROVIDER=DEEPSEEK
 ```
 
