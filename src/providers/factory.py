@@ -90,12 +90,8 @@ class LLMProviderFactory:
         arch_prov = settings.DEFAULT_ARCHITECT_PROVIDER
         crit_prov = settings.DEFAULT_CRITIC_PROVIDER
 
-        strat_model = settings.STRATEGIST_MODEL or cls._get_provider_model(strat_prov)
-        arch_model = settings.ARCHITECT_MODEL or cls._get_provider_model(arch_prov)
-        crit_model = settings.CRITIC_MODEL or cls._get_provider_model(crit_prov)
-
         return {
-            "strategist": f"{strat_prov} ({strat_model})",
-            "architect": f"{arch_prov} ({arch_model})",
-            "critic": f"{crit_prov} ({crit_model})",
+            "strategist": f"{strat_prov} ({cls._get_provider_model(strat_prov)})",
+            "architect": f"{arch_prov} ({cls._get_provider_model(arch_prov)})",
+            "critic": f"{crit_prov} ({cls._get_provider_model(crit_prov)})",
         }

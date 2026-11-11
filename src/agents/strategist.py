@@ -72,8 +72,7 @@ Ensure sufficient technical depth, Google X-Y-Z metrics, and architectural accom
         response_text = await provider.generate(
             messages=messages,
             system_prompt=system_prompt,
-            model=settings.STRATEGIST_MODEL,
-            temperature=0.4,
+            temperature=0.7,
         )
 
         return response_text

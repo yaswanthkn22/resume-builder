@@ -1,6 +1,5 @@
 """Application configuration settings using Pydantic Settings."""
 
-from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,16 +20,11 @@ class Settings(BaseSettings):
     DEFAULT_ARCHITECT_PROVIDER: str = "MOCK"
     DEFAULT_CRITIC_PROVIDER: str = "MOCK"
 
-    # Provider Default Model Names (configured via env variables)
+    # Model Names per Provider (configured via environment variables)
     DEEPSEEK_MODEL: str = "deepseek-reasoner"
     ANTHROPIC_MODEL: str = "claude-3-5-sonnet-20241022"
     OPENAI_MODEL: str = "gpt-4o"
     GEMINI_MODEL: str = "gemini-2.0-flash"
-
-    # Optional Stage-Specific Model Overrides
-    STRATEGIST_MODEL: Optional[str] = None
-    ARCHITECT_MODEL: Optional[str] = None
-    CRITIC_MODEL: Optional[str] = None
 
     model_config = SettingsConfigDict(
         env_file=".env",
