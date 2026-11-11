@@ -21,13 +21,6 @@ class StyleIntent(BaseModel):
 
 class TailorOptions(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
-
-    page_target: Optional[int] = Field(
-        default=None,
-        description="Target pages (1 or 2). If None or 0, LLM Strategist decides dynamically based on candidate profile and JD.",
-        alias="pageTarget"
-    )
-    style_intent: StyleIntent = Field(default_factory=StyleIntent, alias="styleIntent")
     pass_threshold: int = Field(default=85, ge=50, le=100, alias="passThreshold")
     max_retries: int = Field(default=2, ge=0, le=5, alias="maxRetries")
     strategist_provider: Optional[str] = Field(default=None, alias="strategistProvider")

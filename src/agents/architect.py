@@ -69,6 +69,7 @@ class DocumentArchitectAgent:
         raw_response = await provider.generate(
             messages=messages,
             system_prompt=system_prompt,
+            model=settings.ARCHITECT_MODEL,
             temperature=0.2,
         )
 

@@ -2,14 +2,16 @@
 
 from typing import Dict, List, Optional
 import openai
+from src.config import settings
 from src.providers.base import ILLMProvider
 
 
 class OpenAIProvider(ILLMProvider):
     """OpenAI Provider using official async client."""
 
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str, default_model: Optional[str] = None):
         self.api_key = api_key
+        self.default_model = default_model
         self._client: Optional[openai.AsyncOpenAI] = None
 
     @property
@@ -33,7 +35,7 @@ class OpenAIProvider(ILLMProvider):
         if not self.api_key or "dummy" in self.api_key.lower():
             raise ValueError("OpenAI API key is not configured or dummy.")
 
-        model_name = model or "gpt-4o"
+        model_name = model or self.default_model or settings.OPENAI_MODEL or "gpt-4o"
         formatted_messages = []
         if system_prompt:
             formatted_messages.append({"role": "system", "content": system_prompt})

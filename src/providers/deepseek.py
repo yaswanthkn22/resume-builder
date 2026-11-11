@@ -2,14 +2,21 @@
 
 from typing import Dict, List, Optional
 import httpx
+from src.config import settings
 from src.providers.base import ILLMProvider
 
 
 class DeepSeekProvider(ILLMProvider):
     """DeepSeek Provider via OpenAI-compatible REST API."""
 
-    def __init__(self, api_key: str, base_url: str = "https://api.deepseek.com"):
+    def __init__(
+        self,
+        api_key: str,
+        default_model: Optional[str] = None,
+        base_url: str = "https://api.deepseek.com"
+    ):
         self.api_key = api_key
+        self.default_model = default_model
         self.base_url = base_url.rstrip("/")
 
     @property
@@ -27,7 +34,7 @@ class DeepSeekProvider(ILLMProvider):
         if not self.api_key or "dummy" in self.api_key.lower():
             raise ValueError("DeepSeek API key is not configured or dummy.")
 
-        model_name = model or "deepseek-chat"
+        model_name = model or self.default_model or settings.DEEPSEEK_MODEL or "deepseek-reasoner"
         formatted_messages = []
         if system_prompt:
             formatted_messages.append({"role": "system", "content": system_prompt})

@@ -2,14 +2,16 @@
 
 from typing import Dict, List, Optional
 import google.generativeai as genai
+from src.config import settings
 from src.providers.base import ILLMProvider
 
 
 class GeminiProvider(ILLMProvider):
     """Google Gemini Provider using official client."""
 
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str, default_model: Optional[str] = None):
         self.api_key = api_key
+        self.default_model = default_model
         if self.api_key and "dummy" not in self.api_key.lower():
             genai.configure(api_key=self.api_key)
 
@@ -28,10 +30,10 @@ class GeminiProvider(ILLMProvider):
         if not self.api_key or "dummy" in self.api_key.lower():
             raise ValueError("Gemini API key is not configured or dummy.")
 
-        model_name = model or "gemini-2.0-flash"
+        model_name = model or self.default_model or settings.GEMINI_MODEL or "gemini-2.0-flash"
         client_model = genai.GenerativeModel(
             model_name=model_name,
-            system_instruction=system_prompt,
+            system_instruction=system_prompt if system_prompt else None,
             generation_config={"temperature": temperature, "max_output_tokens": max_tokens},
         )
 

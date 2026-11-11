@@ -99,6 +99,7 @@ Produce a complete 5-pillar JSON audit report.
         response_text = await provider.generate(
             messages=messages,
             system_prompt=system_prompt,
+            model=settings.CRITIC_MODEL,
             temperature=0.1,
         )
 

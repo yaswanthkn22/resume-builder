@@ -44,3 +44,22 @@ async def test_real_provider_dummy_key_fails_cleanly():
     deepseek = LLMProviderFactory.get_provider("DEEPSEEK")
     with pytest.raises(ValueError, match="not configured or dummy"):
         await deepseek.generate(messages=[{"role": "user", "content": "hello"}])
+
+
+def test_env_configured_model_names():
+    from src.config import settings
+    from src.providers.deepseek import DeepSeekProvider
+    from src.providers.anthropic_provider import AnthropicProvider
+    from src.providers.openai_provider import OpenAIProvider
+    from src.providers.gemini_provider import GeminiProvider
+
+    dp = DeepSeekProvider(api_key="key", default_model=settings.DEEPSEEK_MODEL)
+    ap = AnthropicProvider(api_key="key", default_model=settings.ANTHROPIC_MODEL)
+    op = OpenAIProvider(api_key="key", default_model=settings.OPENAI_MODEL)
+    gp = GeminiProvider(api_key="key", default_model=settings.GEMINI_MODEL)
+
+    assert dp.default_model == settings.DEEPSEEK_MODEL
+    assert ap.default_model == settings.ANTHROPIC_MODEL
+    assert op.default_model == settings.OPENAI_MODEL
+    assert gp.default_model == settings.GEMINI_MODEL
+    assert len(settings.DEEPSEEK_MODEL) > 0

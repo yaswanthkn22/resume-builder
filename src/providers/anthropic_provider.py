@@ -2,14 +2,16 @@
 
 from typing import Dict, List, Optional
 import anthropic
+from src.config import settings
 from src.providers.base import ILLMProvider
 
 
 class AnthropicProvider(ILLMProvider):
     """Anthropic Provider using official async client."""
 
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str, default_model: Optional[str] = None):
         self.api_key = api_key
+        self.default_model = default_model
         self._client: Optional[anthropic.AsyncAnthropic] = None
 
     @property
@@ -33,7 +35,7 @@ class AnthropicProvider(ILLMProvider):
         if not self.api_key or "dummy" in self.api_key.lower():
             raise ValueError("Anthropic API key is not configured or dummy.")
 
-        model_name = model or "claude-3-5-sonnet-20241022"
+        model_name = model or self.default_model or settings.ANTHROPIC_MODEL or "claude-3-5-sonnet-20241022"
 
         formatted_messages = [
             {"role": m["role"], "content": m["content"]}
