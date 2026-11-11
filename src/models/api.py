@@ -113,11 +113,30 @@ class HealthResponse(BaseModel):
     typst_compiler: TypstCompilerStatus
 
 
-# Prompts API schemas
+# Structured Prompts Configuration Models
+class PromptStageConfig(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    system_prompt: str = Field(description="System instructions for this agent stage")
+    user_template: Optional[str] = Field(default=None, description="Optional custom user prompt template")
+
+
+class PromptsConfig(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    strategist: PromptStageConfig = Field(description="Stage 1 Career Strategist prompt configuration")
+    architect: PromptStageConfig = Field(description="Stage 2 Document Architect (Typst) prompt configuration")
+    critic: PromptStageConfig = Field(description="Stage 4 Quality Critic (5-Pillar) prompt configuration")
+
+
 class PromptsResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     success: bool = True
-    prompts: Dict[str, Any]
+    prompts: PromptsConfig
 
 
 class PromptsUpdateRequest(BaseModel):
-    prompts: Dict[str, Any]
+    model_config = ConfigDict(populate_by_name=True)
+
+    prompts: PromptsConfig

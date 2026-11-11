@@ -262,23 +262,31 @@ async function loadPrompts() {
 }
 
 async function savePrompts() {
-  currentPromptsData.strategist = currentPromptsData.strategist || {};
-  currentPromptsData.architect = currentPromptsData.architect || {};
-  currentPromptsData.critic = currentPromptsData.critic || {};
-
-  currentPromptsData.strategist.system_prompt = document.getElementById('promptStrategist').value;
-  currentPromptsData.architect.system_prompt = document.getElementById('promptArchitect').value;
-  currentPromptsData.critic.system_prompt = document.getElementById('promptCritic').value;
+  const payload = {
+    prompts: {
+      strategist: {
+        system_prompt: document.getElementById('promptStrategist').value
+      },
+      architect: {
+        system_prompt: document.getElementById('promptArchitect').value
+      },
+      critic: {
+        system_prompt: document.getElementById('promptCritic').value
+      }
+    }
+  };
 
   try {
     const res = await fetch("/api/v1/prompts", {
       method: "PUT",
       headers: getAuthHeaders(),
-      body: JSON.stringify({ prompts: currentPromptsData })
+      body: JSON.stringify(payload)
     });
     const json = await res.json();
-    if (json.success) {
+    if (res.ok && json.success) {
       alert("✅ Prompts saved successfully to prompts.json! Pipeline will use updated prompts immediately.");
+    } else {
+      alert("Validation Error saving prompts: " + (json.detail ? JSON.stringify(json.detail) : "Failed"));
     }
   } catch (e) {
     alert("Error saving prompts: " + e.message);

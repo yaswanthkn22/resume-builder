@@ -27,6 +27,8 @@ from src.models.api import (
     ModelsDiscoveryResponse,
     HealthResponse,
     TypstCompilerStatus,
+    PromptStageConfig,
+    PromptsConfig,
     PromptsResponse,
     PromptsUpdateRequest,
 )
@@ -55,6 +57,8 @@ __all__ = [
     "ModelsDiscoveryResponse",
     "HealthResponse",
     "TypstCompilerStatus",
+    "PromptStageConfig",
+    "PromptsConfig",
     "PromptsResponse",
     "PromptsUpdateRequest",
 ]

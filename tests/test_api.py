@@ -81,6 +81,18 @@ async def test_prompts_get_and_update():
 
 
 @pytest.mark.asyncio
+async def test_prompts_rejects_unstructured_dict():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        # Pass arbitrary unstructured dict without strategist/architect/critic
+        bad_payload = {"prompts": {"random_key": "some value", "foo": 123}}
+        put_res = await ac.put("/api/v1/prompts", json=bad_payload, headers=AUTH_HEADER)
+        # Must be rejected by Pydantic schema validation
+        assert put_res.status_code == 422
+        errors = put_res.json()["detail"]
+        assert any("strategist" in str(err) for err in errors)
+
+
+@pytest.mark.asyncio
 async def test_compile_typst_endpoint():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         payload = {
