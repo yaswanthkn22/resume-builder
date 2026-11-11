@@ -4,12 +4,19 @@ from typing import Dict, List, Optional
 import openai
 from src.config import settings
 from src.providers.base import ILLMProvider
+from src.providers.rate_limiter import ProviderRateLimiter
 
 
 class OpenAIProvider(ILLMProvider):
     """OpenAI Provider using official async client."""
 
-    def __init__(self, api_key: str, default_model: Optional[str] = None):
+    def __init__(
+        self,
+        api_key: str,
+        default_model: Optional[str] = None,
+        rate_limiter: Optional[ProviderRateLimiter] = None,
+    ):
+        super().__init__(rate_limiter=rate_limiter)
         self.api_key = api_key
         self.default_model = default_model
         self._client: Optional[openai.AsyncOpenAI] = None
@@ -24,7 +31,7 @@ class OpenAIProvider(ILLMProvider):
     def provider_name(self) -> str:
         return "OPENAI"
 
-    async def generate(
+    async def _generate_impl(
         self,
         messages: List[Dict[str, str]],
         system_prompt: Optional[str] = None,

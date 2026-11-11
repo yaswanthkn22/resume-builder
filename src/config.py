@@ -26,6 +26,16 @@ class Settings(BaseSettings):
     OPENAI_MODEL: str = "gpt-4o"
     GEMINI_MODEL: str = "gemini-2.0-flash"
 
+    # Provider Rate Limits (RPM and Concurrency Ceilings)
+    DEEPSEEK_MAX_RPM: int = 30
+    DEEPSEEK_MAX_CONCURRENCY: int = 4
+    ANTHROPIC_MAX_RPM: int = 50
+    ANTHROPIC_MAX_CONCURRENCY: int = 5
+    OPENAI_MAX_RPM: int = 100
+    OPENAI_MAX_CONCURRENCY: int = 8
+    GEMINI_MAX_RPM: int = 60
+    GEMINI_MAX_CONCURRENCY: int = 6
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

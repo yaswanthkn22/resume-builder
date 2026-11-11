@@ -8,10 +8,11 @@ from src.providers.deepseek import DeepSeekProvider
 from src.providers.anthropic_provider import AnthropicProvider
 from src.providers.openai_provider import OpenAIProvider
 from src.providers.gemini_provider import GeminiProvider
+from src.providers.rate_limiter import ProviderRateLimiter
 
 
 class LLMProviderFactory:
-    """Factory resolving LLM providers dynamically with env-configured model names."""
+    """Factory resolving LLM providers dynamically with env-configured model names and rate limiters."""
 
     _instances: Dict[str, ILLMProvider] = {}
 
@@ -24,28 +25,49 @@ class LLMProviderFactory:
 
         if name not in cls._instances:
             if name == "DEEPSEEK":
+                limiter = ProviderRateLimiter(
+                    max_rpm=settings.DEEPSEEK_MAX_RPM,
+                    max_concurrency=settings.DEEPSEEK_MAX_CONCURRENCY,
+                )
                 cls._instances[name] = DeepSeekProvider(
                     api_key=settings.DEEPSEEK_API_KEY,
                     default_model=settings.DEEPSEEK_MODEL,
+                    rate_limiter=limiter,
                 )
             elif name == "ANTHROPIC":
+                limiter = ProviderRateLimiter(
+                    max_rpm=settings.ANTHROPIC_MAX_RPM,
+                    max_concurrency=settings.ANTHROPIC_MAX_CONCURRENCY,
+                )
                 cls._instances[name] = AnthropicProvider(
                     api_key=settings.ANTHROPIC_API_KEY,
                     default_model=settings.ANTHROPIC_MODEL,
+                    rate_limiter=limiter,
                 )
             elif name == "OPENAI":
+                limiter = ProviderRateLimiter(
+                    max_rpm=settings.OPENAI_MAX_RPM,
+                    max_concurrency=settings.OPENAI_MAX_CONCURRENCY,
+                )
                 cls._instances[name] = OpenAIProvider(
                     api_key=settings.OPENAI_API_KEY,
                     default_model=settings.OPENAI_MODEL,
+                    rate_limiter=limiter,
                 )
             elif name == "GEMINI":
+                limiter = ProviderRateLimiter(
+                    max_rpm=settings.GEMINI_MAX_RPM,
+                    max_concurrency=settings.GEMINI_MAX_CONCURRENCY,
+                )
                 cls._instances[name] = GeminiProvider(
                     api_key=settings.GEMINI_API_KEY,
                     default_model=settings.GEMINI_MODEL,
+                    rate_limiter=limiter,
                 )
             else:
-                # Default to MockLLMProvider
-                cls._instances[name] = MockLLMProvider()
+                # Default to MockLLMProvider with fast, non-blocking limiter
+                limiter = ProviderRateLimiter(max_rpm=100000, max_concurrency=1000)
+                cls._instances[name] = MockLLMProvider(rate_limiter=limiter)
 
         return cls._instances[name]
 

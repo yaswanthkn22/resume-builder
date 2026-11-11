@@ -4,6 +4,7 @@ from typing import Dict, List, Optional
 import httpx
 from src.config import settings
 from src.providers.base import ILLMProvider
+from src.providers.rate_limiter import ProviderRateLimiter
 
 
 class DeepSeekProvider(ILLMProvider):
@@ -13,8 +14,10 @@ class DeepSeekProvider(ILLMProvider):
         self,
         api_key: str,
         default_model: Optional[str] = None,
-        base_url: str = "https://api.deepseek.com"
+        base_url: str = "https://api.deepseek.com",
+        rate_limiter: Optional[ProviderRateLimiter] = None,
     ):
+        super().__init__(rate_limiter=rate_limiter)
         self.api_key = api_key
         self.default_model = default_model
         self.base_url = base_url.rstrip("/")
@@ -23,7 +26,7 @@ class DeepSeekProvider(ILLMProvider):
     def provider_name(self) -> str:
         return "DEEPSEEK"
 
-    async def generate(
+    async def _generate_impl(
         self,
         messages: List[Dict[str, str]],
         system_prompt: Optional[str] = None,

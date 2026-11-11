@@ -4,12 +4,19 @@ from typing import Dict, List, Optional
 import google.generativeai as genai
 from src.config import settings
 from src.providers.base import ILLMProvider
+from src.providers.rate_limiter import ProviderRateLimiter
 
 
 class GeminiProvider(ILLMProvider):
     """Google Gemini Provider using official client."""
 
-    def __init__(self, api_key: str, default_model: Optional[str] = None):
+    def __init__(
+        self,
+        api_key: str,
+        default_model: Optional[str] = None,
+        rate_limiter: Optional[ProviderRateLimiter] = None,
+    ):
+        super().__init__(rate_limiter=rate_limiter)
         self.api_key = api_key
         self.default_model = default_model
         if self.api_key and "dummy" not in self.api_key.lower():
@@ -19,7 +26,7 @@ class GeminiProvider(ILLMProvider):
     def provider_name(self) -> str:
         return "GEMINI"
 
-    async def generate(
+    async def _generate_impl(
         self,
         messages: List[Dict[str, str]],
         system_prompt: Optional[str] = None,

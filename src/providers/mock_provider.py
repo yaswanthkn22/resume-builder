@@ -3,12 +3,18 @@
 import json
 from typing import Dict, List, Optional
 from src.providers.base import ILLMProvider
+from src.providers.rate_limiter import ProviderRateLimiter
 
 
 class MockLLMProvider(ILLMProvider):
     """Provides deterministic responses for Strategist, Architect, and Critic stages."""
 
-    def __init__(self, simulate_first_failure: bool = False):
+    def __init__(
+        self,
+        simulate_first_failure: bool = False,
+        rate_limiter: Optional[ProviderRateLimiter] = None,
+    ):
+        super().__init__(rate_limiter=rate_limiter or ProviderRateLimiter(max_rpm=100000, max_concurrency=1000))
         self.simulate_first_failure = simulate_first_failure
         self.call_count = 0
         self.architect_call_count = 0
@@ -17,7 +23,7 @@ class MockLLMProvider(ILLMProvider):
     def provider_name(self) -> str:
         return "MOCK"
 
-    async def generate(
+    async def _generate_impl(
         self,
         messages: List[Dict[str, str]],
         system_prompt: Optional[str] = None,
