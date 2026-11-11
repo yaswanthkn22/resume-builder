@@ -245,35 +245,216 @@ function toggleTypstView() {
   box.style.display = (box.style.display === 'none') ? 'block' : 'none';
 }
 
-// Dynamic Prompts
+// Dynamic Prompts State & Configuration
+let activePromptStage = 'architect';
+let isPromptModified = false;
+
+const PROMPT_STAGE_METADATA = {
+  strategist: {
+    title: "🧠 Stage 1: Career Strategist System Prompt",
+    badge: "Semantic Profile Projection",
+    desc: "Directs deep semantic projection of candidate career trajectory into target JD, enforcing Google X-Y-Z formula (>= 70% quantified) and seasoned multi-page career depth."
+  },
+  architect: {
+    title: "📐 Stage 2: Document Architect System Prompt",
+    badge: "Typst Vector Designer",
+    desc: "Synthesizes compile-ready native Typst markup (.typ) with fluid typography, linear ATS hierarchy, reusable Typst functions, and syntax escaping (e.g. \\@ for emails)."
+  },
+  critic: {
+    title: "⚖️ Stage 3: Quality Critic System Prompt",
+    badge: "5-Pillar Rubric Audit",
+    desc: "Examines ATS keywords, Google X-Y-Z metric density, anti-cliché tone, plausibility, and formatting, returning strict structured scoring JSON."
+  },
+  raw: {
+    title: "📜 Complete Configuration: prompts.json",
+    badge: "Full Schema JSON",
+    desc: "Direct view of the complete prompts.json file. Edits made here will update all stages when saved."
+  }
+};
+
+// Toast Notification Helper
+function showToast(message, icon = '✨') {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(10px)';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// Load Prompts from /api/v1/prompts
 async function loadPrompts() {
   try {
     const res = await fetch("/api/v1/prompts", { headers: getAuthHeaders() });
     const json = await res.json();
     if (json.success && json.prompts) {
       currentPromptsData = json.prompts;
-      document.getElementById('promptStrategist').value = json.prompts.strategist?.system_prompt || '';
-      document.getElementById('promptArchitect').value = json.prompts.architect?.system_prompt || '';
-      document.getElementById('promptCritic').value = json.prompts.critic?.system_prompt || '';
+      
+      // Sync backward-compatible hidden elements
+      const s = document.getElementById('promptStrategist');
+      const a = document.getElementById('promptArchitect');
+      const c = document.getElementById('promptCritic');
+      if (s) s.value = json.prompts.strategist?.system_prompt || '';
+      if (a) a.value = json.prompts.architect?.system_prompt || '';
+      if (c) c.value = json.prompts.critic?.system_prompt || '';
+
+      renderActivePromptStage();
+      setPromptModified(false);
     }
   } catch (e) {
     console.error("Error loading prompts:", e);
+    showToast("Failed to load prompts: " + e.message, "⚠️");
   }
 }
 
-async function savePrompts() {
-  const payload = {
-    prompts: {
-      strategist: {
-        system_prompt: document.getElementById('promptStrategist').value
-      },
-      architect: {
-        system_prompt: document.getElementById('promptArchitect').value
-      },
-      critic: {
-        system_prompt: document.getElementById('promptCritic').value
+// Switch Active Stage Tab
+function switchPromptStage(newStage) {
+  if (activePromptStage === newStage) return;
+
+  // Flush current editor into state
+  flushCurrentEditorToState();
+
+  activePromptStage = newStage;
+
+  // Update navigation button states
+  const btnMap = {
+    strategist: 'btnPromptStrategist',
+    architect: 'btnPromptArchitect',
+    critic: 'btnPromptCritic',
+    raw: 'btnPromptRaw'
+  };
+
+  document.querySelectorAll('.prompt-stage-btn').forEach(btn => {
+    btn.classList.remove('active');
+    btn.setAttribute('aria-selected', 'false');
+  });
+
+  const activeBtn = document.getElementById(btnMap[newStage]);
+  if (activeBtn) {
+    activeBtn.classList.add('active');
+    activeBtn.setAttribute('aria-selected', 'true');
+  }
+
+  renderActivePromptStage();
+}
+
+// Render active stage prompt into vertical full editor
+function renderActivePromptStage() {
+  const meta = PROMPT_STAGE_METADATA[activePromptStage] || PROMPT_STAGE_METADATA.architect;
+  const editor = document.getElementById('promptActiveEditor');
+  if (!editor) return;
+
+  document.getElementById('promptStageTitle').textContent = meta.title;
+  document.getElementById('promptStageBadge').textContent = meta.badge;
+  document.getElementById('promptStageDesc').textContent = meta.desc;
+
+  if (activePromptStage === 'raw') {
+    editor.value = JSON.stringify(currentPromptsData, null, 2);
+  } else {
+    editor.value = currentPromptsData[activePromptStage]?.system_prompt || '';
+  }
+
+  updatePromptStats();
+}
+
+// Flush current editor content into currentPromptsData
+function flushCurrentEditorToState() {
+  const editor = document.getElementById('promptActiveEditor');
+  if (!editor) return;
+
+  const text = editor.value;
+
+  if (activePromptStage === 'raw') {
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed.strategist && parsed.architect && parsed.critic) {
+        currentPromptsData = parsed;
       }
+    } catch (e) {
+      console.warn("Unparseable raw JSON, keeping current parsed state:", e);
     }
+  } else {
+    if (!currentPromptsData[activePromptStage]) {
+      currentPromptsData[activePromptStage] = { system_prompt: '' };
+    }
+    currentPromptsData[activePromptStage].system_prompt = text;
+
+    // Sync backward compatible hidden element
+    const hiddenMap = {
+      strategist: 'promptStrategist',
+      architect: 'promptArchitect',
+      critic: 'promptCritic'
+    };
+    const hiddenEl = document.getElementById(hiddenMap[activePromptStage]);
+    if (hiddenEl) hiddenEl.value = text;
+  }
+}
+
+// Handle typing input inside vertical editor
+function handlePromptInput() {
+  setPromptModified(true);
+  updatePromptStats();
+
+  // Keep state updated in real time
+  const editor = document.getElementById('promptActiveEditor');
+  if (editor && activePromptStage !== 'raw') {
+    if (!currentPromptsData[activePromptStage]) {
+      currentPromptsData[activePromptStage] = { system_prompt: '' };
+    }
+    currentPromptsData[activePromptStage].system_prompt = editor.value;
+  }
+}
+
+// Update stats (lines, words, characters)
+function updatePromptStats() {
+  const editor = document.getElementById('promptActiveEditor');
+  const statsEl = document.getElementById('promptStatsText');
+  if (!editor || !statsEl) return;
+
+  const val = editor.value;
+  const lines = val ? val.split('\n').length : 0;
+  const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+  const chars = val.length;
+
+  statsEl.textContent = `${lines} line${lines === 1 ? '' : 's'} • ${words} word${words === 1 ? '' : 's'} • ${chars} character${chars === 1 ? '' : 's'}`;
+}
+
+// Set status indicator (synced vs modified)
+function setPromptModified(modified) {
+  isPromptModified = modified;
+  const dot = document.getElementById('promptStatusDot');
+  const text = document.getElementById('promptStatusText');
+  if (!dot || !text) return;
+
+  if (modified) {
+    dot.className = 'status-indicator-dot modified';
+    text.textContent = 'Unsaved changes (in memory)';
+  } else {
+    dot.className = 'status-indicator-dot synced';
+    text.textContent = 'Synced with prompts.json';
+  }
+}
+
+// Save prompts to server (prompts.json)
+async function savePrompts() {
+  flushCurrentEditorToState();
+
+  const btn = document.getElementById('btnSavePrompts');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span>⏳ Saving...</span>`;
+  }
+
+  const payload = {
+    prompts: currentPromptsData
   };
 
   try {
@@ -284,14 +465,68 @@ async function savePrompts() {
     });
     const json = await res.json();
     if (res.ok && json.success) {
-      alert("✅ Prompts saved successfully to prompts.json! Pipeline will use updated prompts immediately.");
+      currentPromptsData = json.prompts;
+      setPromptModified(false);
+      showToast("Prompts saved successfully to prompts.json!", "💾");
     } else {
-      alert("Validation Error saving prompts: " + (json.detail ? JSON.stringify(json.detail) : "Failed"));
+      showToast("Validation Error: " + (json.detail ? JSON.stringify(json.detail) : "Save failed"), "⚠️");
     }
   } catch (e) {
-    alert("Error saving prompts: " + e.message);
+    showToast("Error saving prompts: " + e.message, "❌");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = `<span>💾 Save & Apply Prompts</span>`;
+    }
   }
 }
+
+// Revert unsaved edits from server
+async function reloadPrompts() {
+  await loadPrompts();
+  showToast("Prompts reloaded from prompts.json", "🔄");
+}
+
+// Copy prompt text to clipboard
+async function copyActivePrompt() {
+  const editor = document.getElementById('promptActiveEditor');
+  if (!editor) return;
+
+  try {
+    await navigator.clipboard.writeText(editor.value);
+    showToast("Prompt copied to clipboard!", "📋");
+  } catch (err) {
+    editor.select();
+    document.execCommand('copy');
+    showToast("Prompt copied to clipboard!", "📋");
+  }
+}
+
+// Toggle Fullscreen View
+function togglePromptFullscreen() {
+  const card = document.getElementById('promptEditorCard');
+  const btn = document.getElementById('btnToggleFullscreen');
+  if (!card) return;
+
+  card.classList.toggle('fullscreen');
+  const isFull = card.classList.contains('fullscreen');
+
+  if (btn) {
+    btn.innerHTML = isFull ? "🗗 Minimize" : "⛶ Fullscreen";
+  }
+
+  showToast(isFull ? "Entered full-screen focus mode (Press Esc to exit)" : "Exited full-screen mode", "⛶");
+}
+
+// Global escape listener for fullscreen
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const card = document.getElementById('promptEditorCard');
+    if (card && card.classList.contains('fullscreen')) {
+      togglePromptFullscreen();
+    }
+  }
+});
 
 // Direct Typst Compiler
 async function compileDirectTypst() {
