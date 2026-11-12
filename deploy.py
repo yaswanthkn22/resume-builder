@@ -269,8 +269,8 @@ def main():
             "--package-type", "Image",
             "--code", f"ImageUri={full_image_uri}",
             "--role", lambda_role_arn,
-            "--timeout", "300",
-            "--memory-size", "1536",
+            "--timeout", "150",
+            "--memory-size", "1008",
             "--environment", f"file://{env_config_path}",
             "--region", aws_region
         ], env=cli_env)
@@ -291,8 +291,8 @@ def main():
         run_cmd([
             "aws", "lambda", "update-function-configuration",
             "--function-name", lambda_func_name,
-            "--timeout", "300",
-            "--memory-size", "1536",
+            "--timeout", "150",
+            "--memory-size", "1008",
             "--environment", f"file://{env_config_path}",
             "--region", aws_region
         ], env=cli_env)
