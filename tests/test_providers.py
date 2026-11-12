@@ -41,7 +41,8 @@ async def test_mock_critic_generation():
 
 @pytest.mark.asyncio
 async def test_real_provider_dummy_key_fails_cleanly():
-    deepseek = LLMProviderFactory.get_provider("DEEPSEEK")
+    from src.providers.deepseek import DeepSeekProvider
+    deepseek = DeepSeekProvider(api_key="dummy_deepseek_api_key")
     with pytest.raises(ValueError, match="not configured or dummy"):
         await deepseek.generate(messages=[{"role": "user", "content": "hello"}])
 
