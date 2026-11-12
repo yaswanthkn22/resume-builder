@@ -15,15 +15,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Add the official AWS Lambda Web Adapter (allows standard Uvicorn in Lambda)
-COPY --from=public.ecr.aws/awsglabs/aws-lambda-adapter:0.8.4 /lambda-adapter /opt/extensions/lambda-adapter
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.8.4 /lambda-adapter /opt/extensions/lambda-adapter
 
 # Install Python requirements
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application files
-COPY src/ ./src/
-COPY static/ ./static/
+COPY src ./src
+COPY static ./static
 COPY prompts.json .
 COPY main.py .
 

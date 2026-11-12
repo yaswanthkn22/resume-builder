@@ -122,3 +122,40 @@ Set `OPENAI_API_KEY` in this project's `.env` for live OpenAI generation.
 The default provider is MOCK. The host needs Times New Roman available to
 Typst. Word output also needs `times.ttf` and `timesbd.ttf`; on Windows these
 default to the system Fonts directory. Set `CV_FONT_DIR` if installed elsewhere.
+
+
+---
+
+## 🚀 AWS Lambda Deployment
+
+The service is fully automated for deployment as a containerized microservice to **AWS Lambda** with an HTTPS **Function URL** and native Typst compiler.
+
+### 1. Configure Credentials in `.env`
+Add your AWS IAM credentials to `.env`:
+
+```ini
+AWS_ACCESS_KEY_ID=your_access_key_here
+AWS_SECRET_ACCESS_KEY=your_secret_key_here
+AWS_REGION=ap-southeast-2
+```
+
+### 2. Run the Automated Deployment
+You can deploy directly using PowerShell or Python:
+
+```powershell
+# Using PowerShell
+.\deploy.ps1
+
+# Or directly with Python
+python deploy.py
+```
+
+### What the Script Automates:
+1. Validates AWS caller identity and IAM permissions.
+2. Automatically packages source code into a clean Unix-compliant ZIP archive.
+3. Ensures Amazon ECR repository and S3 build bucket exist in the designated region.
+4. Triggers AWS CodeBuild to compile the Docker container and push to ECR (no local Docker required).
+5. Creates or updates the AWS Lambda function (`resume-builder-service`) with 1536 MB RAM, 90s timeout, and environment variables.
+6. Configures public HTTPS Function URL with CORS.
+7. Automatically attaches required resource policies (`lambda:InvokeFunctionUrl` and `lambda:InvokeFunction` with `InvokedViaFunctionUrl` condition).
+8. Runs a live verification test (`GET /health`) and outputs the live endpoint.

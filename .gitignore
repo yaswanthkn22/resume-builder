@@ -1,6 +1,11 @@
 .env
 venv/
+.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
 *.pdf
+source.zip
+_temp_*.json
+lambda-env.json
+cors.json
