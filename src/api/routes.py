@@ -26,6 +26,7 @@ from src.models.api import (
 )
 from src.models.options import StyleIntent, TailorOptions
 from src.pipeline.orchestrator import ResumeOrchestrator
+from src.pipeline.reference import ReferenceError, tailor_reference
 from src.prompts.manager import PromptManager
 from src.providers.factory import LLMProviderFactory
 
@@ -45,7 +46,14 @@ async def verify_internal_api_key(api_key: str = Security(api_key_header)) -> st
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(verify_internal_api_key)])
 
 
-@router.post("/tailor", response_model=TailorResponse)
+async def run_reference(orchestrator, **kwargs):
+    try:
+        return await tailor_reference(orchestrator, **kwargs)
+    except ReferenceError as error:
+        raise HTTPException(status_code=error.status_code, detail=str(error)) from None
+
+
+@router.post("/tailor", response_model=TailorResponse, response_model_exclude_none=True)
 async def tailor_resume(payload: TailorRequest) -> TailorResponse:
     """
     Executes full 4-stage fluid resume synthesis, vector PDF compilation,
@@ -57,19 +65,20 @@ async def tailor_resume(payload: TailorRequest) -> TailorResponse:
     pdf_bytes = None
     if payload.base_resume_pdf_base64:
         try:
-            pdf_bytes = base64.b64decode(payload.base_resume_pdf_base64)
+            pdf_bytes = base64.b64decode(payload.base_resume_pdf_base64, validate=True)
         except Exception as e:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Invalid base64 encoding in 'base_resume_pdf_base64': {e}",
             )
 
-    result = await orchestrator.run(
+    result = await run_reference(orchestrator,
         job_description=payload.job_description,
         base_profile=payload.base_profile,
         resume_text=payload.base_resume_text,
         resume_pdf_bytes=pdf_bytes,
         options=payload.options,
+        include_docx=payload.include_docx,
     )
 
     pdf_b64 = base64.b64encode(result.pdf_bytes).decode("utf-8") if result.pdf_bytes else ""
@@ -83,6 +92,7 @@ async def tailor_resume(payload: TailorRequest) -> TailorResponse:
         audit_report=result.audit_report,
         typst_markup=result.typst_markup,
         pdf_base64=pdf_b64,
+        docx_base64=base64.b64encode(result.docx_bytes).decode("ascii") if result.docx_bytes else None,
         pdf_byte_size=len(result.pdf_bytes),
         compilation_time_ms=result.compilation_time_ms,
     )
@@ -90,9 +100,10 @@ async def tailor_resume(payload: TailorRequest) -> TailorResponse:
     return TailorResponse(success=True, data=data)
 
 
-@router.post("/tailor-upload", response_model=TailorResponse)
+@router.post("/tailor-upload", response_model=TailorResponse, response_model_exclude_none=True)
 async def tailor_resume_upload(
-    resume_file: Optional[UploadFile] = File(None),
+    resume_file: UploadFile = File(...),
+    include_docx: bool = Form(False),
     job_description: str = Form(...),
     page_target: Optional[int] = Form(None),
     density: Optional[str] = Form(None),
@@ -107,9 +118,10 @@ async def tailor_resume_upload(
     """
     Multipart Form-Data endpoint allowing direct base resume PDF upload.
     """
-    pdf_bytes = None
-    if resume_file:
-        pdf_bytes = await resume_file.read()
+    try:
+        pdf_bytes = await resume_file.read(10 * 1024 * 1024 + 1)
+    finally:
+        await resume_file.close()
 
     style_intent = StyleIntent(
         density=density,
@@ -127,10 +139,11 @@ async def tailor_resume_upload(
     )
 
     orchestrator = ResumeOrchestrator()
-    result = await orchestrator.run(
+    result = await run_reference(orchestrator,
         job_description=job_description,
         resume_pdf_bytes=pdf_bytes,
         options=options,
+        include_docx=include_docx,
     )
 
     pdf_b64 = base64.b64encode(result.pdf_bytes).decode("utf-8") if result.pdf_bytes else ""
@@ -144,6 +157,7 @@ async def tailor_resume_upload(
         audit_report=result.audit_report,
         typst_markup=result.typst_markup,
         pdf_base64=pdf_b64,
+        docx_base64=base64.b64encode(result.docx_bytes).decode("ascii") if result.docx_bytes else None,
         pdf_byte_size=len(result.pdf_bytes),
         compilation_time_ms=result.compilation_time_ms,
     )

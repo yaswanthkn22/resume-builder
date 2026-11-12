@@ -1,5 +1,7 @@
 """Application configuration settings using Pydantic Settings."""
 
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +27,7 @@ class Settings(BaseSettings):
     ANTHROPIC_MODEL: str = "claude-3-5-sonnet-20241022"
     OPENAI_MODEL: str = "gpt-4o"
     GEMINI_MODEL: str = "gemini-2.0-flash"
+    GEMINI_THINKING_LEVEL: Literal["MINIMAL", "LOW", "MEDIUM", "HIGH"] | None = None
 
     # Provider Rate Limits (RPM and Concurrency Ceilings)
     DEEPSEEK_MAX_RPM: int = 30

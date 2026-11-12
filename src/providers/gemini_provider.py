@@ -1,15 +1,18 @@
-"""Gemini LLM Provider implementation."""
+"""Gemini provider using the GenerateContent REST API."""
 
+import logging
 from typing import Dict, List, Optional
-import google.generativeai as genai
+
+import httpx
+
 from src.config import settings
 from src.providers.base import ILLMProvider
 from src.providers.rate_limiter import ProviderRateLimiter
 
+logger = logging.getLogger("uvicorn.error")
+
 
 class GeminiProvider(ILLMProvider):
-    """Google Gemini Provider using official client."""
-
     def __init__(
         self,
         api_key: str,
@@ -18,9 +21,7 @@ class GeminiProvider(ILLMProvider):
     ):
         super().__init__(rate_limiter=rate_limiter)
         self.api_key = api_key
-        self.default_model = default_model
-        if self.api_key and "dummy" not in self.api_key.lower():
-            genai.configure(api_key=self.api_key)
+        self.default_model = default_model or settings.GEMINI_MODEL or "gemini-2.0-flash"
 
     @property
     def provider_name(self) -> str:
@@ -37,15 +38,33 @@ class GeminiProvider(ILLMProvider):
         if not self.api_key or "dummy" in self.api_key.lower():
             raise ValueError("Gemini API key is not configured or dummy.")
 
-        model_name = model or self.default_model or settings.GEMINI_MODEL or "gemini-2.0-flash"
-        client_model = genai.GenerativeModel(
-            model_name=model_name,
-            system_instruction=system_prompt if system_prompt else None,
-            generation_config={"temperature": temperature, "max_output_tokens": max_tokens},
-        )
+        model_name = (model or self.default_model).removeprefix("models/")
+        config = {"temperature": temperature, "maxOutputTokens": max_tokens}
+        thinking_level = settings.GEMINI_THINKING_LEVEL
+        if thinking_level and model_name.startswith("gemini-3"):
+            config["thinkingConfig"] = {"thinkingLevel": thinking_level}
+            logger.info("Gemini GenerateContent model=%s thinking_level=%s", model_name, thinking_level)
 
-        prompt_parts = [m.get("content", "") for m in messages]
-        full_prompt = "\n\n".join(prompt_parts)
+        payload = {
+            "contents": [{
+                "role": "user",
+                "parts": [{"text": "\n\n".join(message.get("content", "") for message in messages)}],
+            }],
+            "generationConfig": config,
+        }
+        if system_prompt:
+            payload["systemInstruction"] = {"parts": [{"text": system_prompt}]}
 
-        response = await client_model.generate_content_async(full_prompt)
-        return response.text
+        async with httpx.AsyncClient(timeout=120) as client:
+            response = await client.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                headers={"x-goog-api-key": self.api_key},
+                json=payload,
+            )
+        response.raise_for_status()
+        candidates = response.json().get("candidates") or []
+        parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+        result = "".join(part.get("text", "") for part in parts if not part.get("thought"))
+        if not result.strip():
+            raise RuntimeError("Gemini returned no text.")
+        return result

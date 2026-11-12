@@ -97,6 +97,7 @@ Produce a complete 5-pillar JSON audit report.
 
         messages = [{"role": "user", "content": user_prompt}]
         response_text = await provider.generate(
+            stage="critic",
             messages=messages,
             system_prompt=system_prompt,
             temperature=0.1,
@@ -161,7 +162,7 @@ Produce a complete 5-pillar JSON audit report.
             if audit_result.ats_keyword_pillar.status == CheckStatus.FAILED:
                 critique_items.append(f"ATS alignment: {audit_result.ats_keyword_pillar.feedback}")
             if audit_result.metric_density_pillar.status == CheckStatus.FAILED:
-                critique_items.append(f"Metric density: {audit_result.metric_density_pillar.feedback}")
+                critique_items.append(f"Contribution specificity: {audit_result.metric_density_pillar.feedback}")
             if audit_result.human_tone_pillar.status == CheckStatus.FAILED:
                 critique_items.append(f"Human tone: {audit_result.human_tone_pillar.feedback}")
             audit_result.critique_for_generator = "; ".join(critique_items)

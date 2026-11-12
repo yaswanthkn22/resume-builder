@@ -2,84 +2,16 @@
 
 High-performance internal AI service for the **Reverse Recruiting as a Service** platform (`be-jobseeker`).
 
-Generates **ATS-optimized, human-sounding, metric-dense tailored resumes** for experienced technical candidates (averaging **5 to 7 years of professional experience**) by semantically projecting candidate capabilities against target Job Descriptions (JDs).
+Generates tailored resumes from a base resume and job description. The service uses FastAPI, Pydantic, a configurable model provider, and Typst for PDF rendering.
 
-Built with **Python 3.11+**, **FastAPI**, **Pydantic v2**, **Multi-Provider LLM Factory Architecture**, and **Fluid Delegated Typst Synthesis** with native vector compilation.
+## Tailoring workflow
 
----
+1. Extract and preserve candidate details from a PDF or text input, or use the supplied structured profile.
+2. Generate and validate nine summary bullets, grouped technical skills, and ten distinct bullets per position.
+3. Render the validated content with the fixed reference layout. The quality critic can send content feedback back to the writer.
+4. Return the PDF, quality report, and Typst source. Generate an editable Word file from the same content when requested.
 
-## 🏛️ System Architecture & Workflow Pipeline
-
-Rather than forcing experienced profiles into rigid, static template slots (which fail for senior promotions, patents, or varying company cultures), the service delegates document generation across specialized LLM agents and a native typesetting compiler:
-
-```
-  Job Description (JD) + Fluid Candidate Profile
-                         │
-                         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 1. Career Strategist & Content Writer (Frontier LLM)        │  <-- DeepSeek-R1 / Claude 3.7 Sonnet / GPT-4o
-│ • Semantically dissects Job Description & implicit needs    │
-│ • Google X-Y-Z metric formula (Accomplished X by doing Y)   │
-│ • Projects candidate authority; issues "Styling Intent"     │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ Structured Content + Styling Intent
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 2. Document Architect & Typographic Designer (LLM)          │  <-- Claude 3.5 Sonnet / DeepSeek-V3 / GPT-4o
-│ • Synthesizes complete, fluid Typst markup (.typ)           │
-│ • Dynamically formats promotions, systems, open-source grids│
-│ • Enforces strict line budgeting & vertical rhythm          │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ Fluid Typst Source Code (.typ)
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│ 3. Deterministic Typst Compiler (Native Engine)             │  <-- Sub-25ms Native Binary Compiler
-│ • Compiles .typ source code to vector PDF in < 25ms         │
-│ • 100% selectable UTF-8 vector text (Flawless ATS parsing)  │
-│ • Emits syntax diagnostics & exact rendered page count      │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-               ┌───────────────┴───────────────┐
-         [Compile Error /                [Compile OK]
-          Page Overflow]                       │
-               │                               ▼
-               │                ┌─────────────────────────────┐
-               │                │ 4. Automated Quality Critic │  <-- 5-Pillar Rubric (100 Pts)
-               │                │    & ATS Inspector          │
-               │                └──────────────┬──────────────┘
-               │                               │
-               │                 ┌─────────────┴─────────────┐
-               │              [Fails Rubric]           [Passes ≥ 85%]
-               │                 │                           │
-               ▼                 ▼                           ▼
-        ┌──────────────────────────────┐              ┌──────────────┐
-        │ Self-Healing Feedback Loop   │              │ Return Final │
-        │ Feeds compiler diagnostics + │              │ Vector PDF   │
-        │ Critic audit back to Model 2 │              │ + Typst Code │
-        │ (Automated retry max 2x)     │              └──────────────┘
-        └──────────────────────────────┘
-```
-
----
-
-## 💎 Key Engineering Principles & Decisions
-
-### 1. Fluid Typst Synthesis Over Rigid Templates
-Static templates (e.g. Jinja/HTML or fixed LaTeX) artificially constrain experienced candidates with diverse career milestones (internal promotions, patents, open-source projects) and frequently suffer from awkward "1.2 page" layout spillage.  
-Instead, **Model 2 directly writes clean Typst markup** tailored dynamically to the candidate's career narrative and target role density.
-
-### 2. Multi-Stage Agent Specialization
-* **Model 1 (Career Strategist):** Frontier reasoning model focusing on deep semantic alignment, executive pitching, and metric-dense bullet points.
-* **Model 2 (Document Architect):** High-precision code/markup model generating compliant, elegant Typst layouts.
-* **Model 3 (Quality Critic):** Objective auditor scoring the resume against our 5-pillar rubric.
-
-### 3. Sub-25ms Vector PDF Compilation with Native Typst
-Typst generates pristine vector-grade PDFs in **~15–30 milliseconds** with 100% selectable UTF-8 text streams parseable by all major ATS parsers (Workday, Greenhouse, Lever, Taleo), completely eliminating the rendering latency and memory overhead of headless Chromium / Puppeteer.
-
-### 4. Automated Self-Healing Error Recovery
-If the Typst compiler outputs a syntax warning or page overflow (e.g. 2 pages when 1 was requested), or if the Critic flags an omitted critical ATS keyword, the compiler's diagnostic output and structured critique are automatically injected back into Model 2 for immediate correction (up to 2 retries).
-
-### 5. Multi-Provider Factory Architecture
+## 5. Multi-Provider Factory Architecture
 Clean Strategy & Factory patterns decouple business logic from specific AI vendors:
 * **DeepSeek:** `deepseek-reasoner` (R1) for JD reasoning, `deepseek-chat` (V3) for fast generation.
 * **Anthropic:** `claude-3-7-sonnet` / `claude-3-5-sonnet` for natural human voice and Typst design.
@@ -152,3 +84,41 @@ DEFAULT_CRITIC_PROVIDER=DEEPSEEK
 uvicorn main:app --reload --port 8001
 ```
 Open [`http://localhost:8001/docs`](http://localhost:8001/docs) to access the interactive Swagger documentation.
+
+## Reference-format PDF and optional Word
+
+Both tailoring endpoints use the fixed Letter, Times New Roman layout. The
+workflow preserves the candidate details separately from the nine summary
+bullets, grouped technical skills, and ten bullets per position. Page breaks
+follow the generated content. The older page and styling inputs are accepted
+for compatibility but do not override the reference layout.
+
+Send a text-based PDF and the job description as multipart data:
+
+```powershell
+curl.exe --fail-with-body http://localhost:8001/api/v1/tailor-upload `
+  -H "X-Internal-API-Key: $env:INTERNAL_API_KEY" `
+  -F 'resume_file=@resume.pdf;type=application/pdf' `
+  -F 'job_description=<job-description.txt' `
+  -F 'strategist_provider=OPENAI' `
+  -F 'include_docx=true' `
+  -o result.json
+```
+
+The existing JSON response contains `data.pdf_base64` on success. When
+`include_docx=true`, it also includes `data.docx_base64`. For the JSON
+`/api/v1/tailor` endpoint, pass `include_docx` at the top level. Omit it for
+PDF only. An unreadable PDF or a failed render returns an HTTP error.
+
+```powershell
+$result = Get-Content -Raw result.json | ConvertFrom-Json
+[IO.File]::WriteAllBytes((Join-Path $PWD 'tailored.pdf'), [Convert]::FromBase64String($result.data.pdf_base64))
+if ($result.data.docx_base64) {
+  [IO.File]::WriteAllBytes((Join-Path $PWD 'tailored.docx'), [Convert]::FromBase64String($result.data.docx_base64))
+}
+```
+
+Set `OPENAI_API_KEY` in this project's `.env` for live OpenAI generation.
+The default provider is MOCK. The host needs Times New Roman available to
+Typst. Word output also needs `times.ttf` and `timesbd.ttf`; on Windows these
+default to the system Fonts directory. Set `CV_FONT_DIR` if installed elsewhere.

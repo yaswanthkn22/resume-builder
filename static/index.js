@@ -4,7 +4,6 @@
 
 let currentProfileMode = 'pdf';
 let selectedPdfFile = null;
-let selectedPdfBase64 = null;
 let currentPromptsData = {};
 
 // Switch navigation tabs
@@ -48,13 +47,7 @@ function handlePdfSelected(input) {
     chip.style.display = 'inline-block';
     chip.textContent = `📎 ${selectedPdfFile.name} (${Math.round(selectedPdfFile.size / 1024)} KB)`;
 
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      // Remove data:application/pdf;base64, prefix
-      const b64 = e.target.result.split(',')[1];
-      selectedPdfBase64 = b64;
-    };
-    reader.readAsDataURL(selectedPdfFile);
+
   }
 }
 
@@ -121,66 +114,54 @@ function getAuthHeaders() {
 // Submit Full Tailor Pipeline
 async function submitTailorResume() {
   const btn = document.getElementById('btnSubmitTailor');
+  const error = document.getElementById('tailorError');
+  error.textContent = '';
+  error.hidden = true;
+  function showError(message) {
+    error.textContent = message;
+    error.hidden = false;
+  }
   const jd = document.getElementById('jdInput').value.trim();
 
   if (!jd) {
-    alert("Please enter a target Job Description.");
+    showError("Please enter a target Job Description.");
     return;
   }
-
-  // Construct options
-  const pageTargetVal = document.getElementById('optPageTarget').value;
-  const pageTarget = pageTargetVal ? parseInt(pageTargetVal, 10) : null;
-  const density = document.getElementById('optDensity').value || null;
-  const visualTone = document.getElementById('optVisualTone').value || null;
-  const accentColor = document.getElementById('optAccentColor').value.trim() || null;
-  const passThreshold = parseInt(document.getElementById('optPassThreshold').value, 10);
-  const maxRetries = parseInt(document.getElementById('optMaxRetries').value, 10);
-  const strategistProvider = document.getElementById('optStrategistProv').value;
-  const architectProvider = document.getElementById('optArchitectProv').value;
-  const criticProvider = document.getElementById('optCriticProv').value;
 
   const payload = {
     job_description: jd,
     options: {
-      page_target: pageTarget,
-      style_intent: {
-        density: density,
-        visual_tone: visualTone,
-        accent_color: accentColor
-      },
-      pass_threshold: passThreshold,
-      max_retries: maxRetries,
-      strategist_provider: strategistProvider,
-      architect_provider: architectProvider,
-      critic_provider: criticProvider
+      pass_threshold: parseInt(document.getElementById('optPassThreshold').value, 10),
+      max_retries: parseInt(document.getElementById('optMaxRetries').value, 10),
+      strategist_provider: document.getElementById('optStrategistProv').value || undefined,
+      architect_provider: document.getElementById('optArchitectProv').value || undefined,
+      critic_provider: document.getElementById('optCriticProv').value || undefined
     }
   };
 
   // Attach profile according to mode
   if (currentProfileMode === 'pdf') {
-    if (!selectedPdfBase64) {
-      alert("Please upload a base resume PDF file, or switch to JSON/Text mode.");
+    if (!selectedPdfFile) {
+      showError("Please upload a base resume PDF file, or switch to JSON/Text mode.");
       return;
     }
-    payload.base_resume_pdf_base64 = selectedPdfBase64;
   } else if (currentProfileMode === 'text') {
     const textVal = document.getElementById('rawResumeText').value.trim();
     if (!textVal) {
-      alert("Please enter candidate resume text.");
+      showError("Please enter candidate resume text.");
       return;
     }
     payload.base_resume_text = textVal;
   } else if (currentProfileMode === 'json') {
     const jsonVal = document.getElementById('profileJsonInput').value.trim();
     if (!jsonVal) {
-      alert("Please enter or load Candidate Profile JSON.");
+      showError("Please enter or load Candidate Profile JSON.");
       return;
     }
     try {
       payload.base_profile = JSON.parse(jsonVal);
     } catch (e) {
-      alert("Invalid JSON in Candidate Profile: " + e.message);
+      showError("Invalid JSON in Candidate Profile: " + e.message);
       return;
     }
   }
@@ -189,20 +170,34 @@ async function submitTailorResume() {
   btn.innerHTML = `<span>⏳ Synthesizing Vector Resume...</span>`;
 
   try {
-    const res = await fetch("/api/v1/tailor", {
-      method: "POST",
-      headers: getAuthHeaders(),
-      body: JSON.stringify(payload)
-    });
+    const headers = getAuthHeaders();
+    let url = '/api/v1/tailor';
+    let body = JSON.stringify(payload);
+    if (currentProfileMode === 'pdf') {
+      url = '/api/v1/tailor-upload';
+      delete headers['Content-Type'];
+      body = new FormData();
+      body.append('resume_file', selectedPdfFile);
+      body.append('job_description', jd);
+      for (const [name, value] of Object.entries(payload.options)) {
+        if (name !== 'architect_provider' && value !== '' && value != null) {
+          body.append(name, value);
+        }
+      }
+    }
 
-    const resJson = await res.json();
-    if (!res.ok || !resJson.success) {
-      throw new Error(resJson.detail || resJson.error || "Generation failed");
+    const res = await fetch(url, { method: 'POST', headers, body });
+    const resJson = await res.json().catch(() => null);
+    if (!res.ok || !resJson?.success) {
+      const detail = resJson?.detail;
+      const message = typeof detail === 'string' ? detail :
+        Array.isArray(detail) ? detail.map(item => item.msg).join('; ') : resJson?.error;
+      throw new Error(message || `Generation failed (HTTP ${res.status}). Check the server terminal.`);
     }
 
     renderTailorResult(resJson.data);
   } catch (err) {
-    alert("Tailor Pipeline Error: " + err.message);
+    showError("Tailor Pipeline Error: " + err.message);
   } finally {
     btn.disabled = false;
     btn.innerHTML = `<span>⚡ Synthesize Tailored Vector Resume</span>`;

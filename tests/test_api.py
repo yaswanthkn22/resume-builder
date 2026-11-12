@@ -195,6 +195,7 @@ async def test_full_tailor_pipeline_json():
         assert res_data["passed"] is True
         assert res_data["page_count"] == 1
         assert len(res_data["pdf_base64"]) > 0
+        assert "docx_base64" not in res_data
 
 
 @pytest.mark.asyncio
@@ -219,15 +220,17 @@ async def test_full_tailor_pipeline_raw_text():
 @pytest.mark.asyncio
 async def test_tailor_upload_multipart():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        # Load sample_output.pdf as a dummy base resume PDF
-        with open("sample_output.pdf", "rb") as f:
-            pdf_bytes = f.read()
+        from src.compiler.typst_compiler import TypstCompiler
+        fixture = await TypstCompiler().compile("Alex Morgan\n\nEngineer at Example Company")
+        assert fixture.success
+        pdf_bytes = fixture.pdf_bytes
 
         files = {"resume_file": ("my_resume.pdf", io.BytesIO(pdf_bytes), "application/pdf")}
         data = {
             "job_description": "Seeking Senior Systems Engineer with Go and Kafka experience.",
             "pass_threshold": "85",
             "max_retries": "2",
+            "include_docx": "true",
         }
 
         response = await ac.post(
@@ -241,3 +244,6 @@ async def test_tailor_upload_multipart():
         assert res_json["success"] is True
         assert res_json["data"]["passed"] is True
         assert len(res_json["data"]["pdf_base64"]) > 0
+        from docx import Document
+        word = Document(io.BytesIO(base64.b64decode(res_json["data"]["docx_base64"])))
+        assert any("Alex Morgan" in paragraph.text for paragraph in word.paragraphs)

@@ -27,6 +27,7 @@ class OrchestratorResult:
     compilation_time_ms: float
     page_count: int
     evaluation_summary: str
+    docx_bytes: Optional[bytes] = None
 
 
 class ResumeOrchestrator:

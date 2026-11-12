@@ -16,6 +16,7 @@ class TailorRequest(BaseModel):
     base_resume_pdf_base64: Optional[str] = Field(default=None, alias="base_resume_pdf_base64")
     job_description: str = Field(alias="job_description")
     options: TailorOptions = Field(default_factory=TailorOptions)
+    include_docx: bool = False
 
     @model_validator(mode="after")
     def check_at_least_one_profile_source(self) -> "TailorRequest":
@@ -36,6 +37,7 @@ class TailorResponseData(BaseModel):
     evaluation_summary: str = Field(alias="evaluation_summary")
     audit_report: QualityAuditResult = Field(alias="audit_report")
     typst_markup: str = Field(alias="typst_markup")
+    docx_base64: Optional[str] = None
     pdf_base64: str = Field(alias="pdf_base64")
     pdf_byte_size: int = Field(alias="pdf_byte_size")
     compilation_time_ms: float = Field(alias="compilation_time_ms")
@@ -122,6 +124,8 @@ class PromptStageConfig(BaseModel):
 
 
 class PromptsConfig(BaseModel):
+    extractor: Optional[PromptStageConfig] = None
+    reference_writer: Optional[PromptStageConfig] = None
     model_config = ConfigDict(populate_by_name=True)
 
     strategist: PromptStageConfig = Field(description="Stage 1 Career Strategist prompt configuration")

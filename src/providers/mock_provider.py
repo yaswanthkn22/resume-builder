@@ -37,6 +37,30 @@ class MockLLMProvider(ILLMProvider):
         sys_lower = sys_text.lower()
         combined_lower = f"{sys_lower} {combined_text.lower()}"
 
+        if '"title": "ResumeFacts"' in sys_text:
+            source = json.loads(messages[-1]["content"])["resume"]
+            lines = [line.strip() for line in source.splitlines() if line.strip()]
+            return json.dumps({
+                "name": lines[0],
+                "headline": "",
+                "contact": "",
+                "education": [],
+                "positions": [{
+                    "title": "Software Engineer", "employer": "Example Company",
+                    "location": "", "dates": "",
+                }],
+            })
+        if '"title": "TailoredContent"' in sys_text:
+            payload = json.loads(messages[-1]["content"])
+            return json.dumps({
+                "summary": [f"Improved service reliability for workflow {n}." for n in range(1, 10)],
+                "skills": [{"category": "Engineering", "skills": "APIs, SQL, Testing"}],
+                "experience": [[
+                    f"Updated validation for workflow {n} to return actionable errors."
+                    for n in range(1, 11)
+                ] for _ in payload["positions_in_order"]],
+            })
+
         # 1. Check for Critic explicitly
         if "quality critic" in sys_lower or "5-pillar" in sys_lower or "audit this resume" in combined_lower:
             return self._mock_critic_response(combined_lower)

@@ -6,7 +6,7 @@ from typing import Optional
 
 from src.models.api import PromptStageConfig, PromptsConfig
 
-PROMPTS_FILE_PATH = Path("prompts.json").resolve()
+PROMPTS_FILE_PATH = Path(__file__).resolve().parents[2] / "prompts.json"
 
 
 class PromptManager:

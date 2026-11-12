@@ -839,7 +839,8 @@
                 <div>
                   <label>Strategist Provider</label>
                   <select id="optStrategistProv">
-                    <option value="MOCK" selected>MOCK (Offline Instant)</option>
+                    <option value="" selected>Server default (.env)</option>
+                    <option value="MOCK">MOCK (Offline Instant)</option>
                     <option value="DEEPSEEK">DEEPSEEK (Reasoning)</option>
                     <option value="ANTHROPIC">ANTHROPIC (Claude 3.7)</option>
                     <option value="OPENAI">OPENAI (GPT-4o)</option>
@@ -849,7 +850,8 @@
                 <div>
                   <label>Architect Provider</label>
                   <select id="optArchitectProv">
-                    <option value="MOCK" selected>MOCK (Offline Instant)</option>
+                    <option value="" selected>Server default (.env)</option>
+                    <option value="MOCK">MOCK (Offline Instant)</option>
                     <option value="ANTHROPIC">ANTHROPIC (Claude 3.5)</option>
                     <option value="DEEPSEEK">DEEPSEEK (V3)</option>
                     <option value="OPENAI">OPENAI (GPT-4o)</option>
@@ -859,7 +861,8 @@
                 <div>
                   <label>Critic Provider</label>
                   <select id="optCriticProv">
-                    <option value="MOCK" selected>MOCK (Offline Instant)</option>
+                    <option value="" selected>Server default (.env)</option>
+                    <option value="MOCK">MOCK (Offline Instant)</option>
                     <option value="DEEPSEEK">DEEPSEEK (Chat)</option>
                     <option value="ANTHROPIC">ANTHROPIC (Haiku)</option>
                     <option value="OPENAI">OPENAI (GPT-4o-mini)</option>
@@ -876,6 +879,7 @@
             </div>
           </details>
 
+          <p id="tailorError" role="alert" hidden></p>
           <button class="btn-primary" id="btnSubmitTailor" onclick="submitTailorResume()">
             <span>⚡ Synthesize Tailored Vector Resume</span>
           </button>
@@ -1069,6 +1073,6 @@
   </main>
 
   <div id="toastContainer" class="toast-container"></div>
-  <script src="/static/index.js"></script>
+  <script src="/static/index.js?v=3"></script>
 </body>
 </html>

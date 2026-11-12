@@ -65,11 +65,12 @@ Candidate Fluid Profile / Document:
 \"\"\"
 
 Synthesize a comprehensive, authoritative tailored resume in JSON format.
-Ensure sufficient technical depth, Google X-Y-Z metrics, and architectural accomplishments representing the candidate's full experience.
+Describe distinct technical contributions appropriate to each role. Include metrics when supplied by the candidate.
 """
 
         messages = [{"role": "user", "content": user_prompt}]
         response_text = await provider.generate(
+            stage="strategist",
             messages=messages,
             system_prompt=system_prompt,
             temperature=0.7,

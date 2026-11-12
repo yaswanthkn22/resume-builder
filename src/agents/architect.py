@@ -67,6 +67,7 @@ class DocumentArchitectAgent:
         messages = [{"role": "user", "content": "\n".join(user_prompt_parts)}]
 
         raw_response = await provider.generate(
+            stage="architect",
             messages=messages,
             system_prompt=system_prompt,
             temperature=0.2,
