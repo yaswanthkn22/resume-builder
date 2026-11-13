@@ -287,6 +287,10 @@ def main():
         print("Waiting for code update to complete...")
         run_cmd(["aws", "lambda", "wait", "function-updated-v2", "--function-name", lambda_func_name, "--region", aws_region], env=cli_env)
 
+    code_only = "--code-only" in sys.argv
+    if code_only:
+        print("[INFO] Code-only deployment mode: skipping Lambda environment variables and configuration updates.")
+    else:
         print("Updating Lambda function configuration (env vars, memory, timeout)...")
         run_cmd([
             "aws", "lambda", "update-function-configuration",

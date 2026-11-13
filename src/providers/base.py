@@ -48,7 +48,7 @@ class ILLMProvider(ABC):
         system_prompt: Optional[str] = None,
         model: Optional[str] = None,
         temperature: float = 0.7,
-        max_tokens: int = 4096,
+        max_tokens: Optional[int] = None,
     ) -> str:
         """Vendor-specific generation implementation."""
         pass
@@ -59,7 +59,7 @@ class ILLMProvider(ABC):
         system_prompt: Optional[str] = None,
         model: Optional[str] = None,
         temperature: float = 0.7,
-        max_tokens: int = 4096,
+        max_tokens: Optional[int] = None,
         max_retries: int = 4,
         *,
         stage: str = "generation",

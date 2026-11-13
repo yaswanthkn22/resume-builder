@@ -1,10 +1,13 @@
 """DeepSeek LLM Provider implementation."""
 
+import logging
 from typing import Dict, List, Optional
 import httpx
 from src.config import settings
 from src.providers.base import ILLMProvider
 from src.providers.rate_limiter import ProviderRateLimiter
+
+logger = logging.getLogger("uvicorn.error")
 
 
 class DeepSeekProvider(ILLMProvider):
@@ -32,12 +35,13 @@ class DeepSeekProvider(ILLMProvider):
         system_prompt: Optional[str] = None,
         model: Optional[str] = None,
         temperature: float = 0.7,
-        max_tokens: int = 4096,
+        max_tokens: Optional[int] = None,
     ) -> str:
         if not self.api_key or "dummy" in self.api_key.lower():
             raise ValueError("DeepSeek API key is not configured or dummy.")
 
         model_name = model or self.default_model or settings.DEEPSEEK_MODEL or "deepseek-reasoner"
+        effective_max_tokens = max_tokens if max_tokens is not None else settings.DEEPSEEK_MAX_TOKENS
         formatted_messages = []
         if system_prompt:
             formatted_messages.append({"role": "system", "content": system_prompt})
@@ -51,7 +55,7 @@ class DeepSeekProvider(ILLMProvider):
             "model": model_name,
             "messages": formatted_messages,
             "temperature": temperature,
-            "max_tokens": max_tokens,
+            "max_tokens": effective_max_tokens,
         }
 
         async with httpx.AsyncClient(timeout=120.0) as client:
@@ -62,4 +66,11 @@ class DeepSeekProvider(ILLMProvider):
             )
             response.raise_for_status()
             data = response.json()
-            return data["choices"][0]["message"]["content"]
+            choice = data["choices"][0]
+            if choice.get("finish_reason") == "length":
+                logger.warning(
+                    "DeepSeek output was truncated! Reached max_tokens limit of %d. Consider increasing DEEPSEEK_MAX_TOKENS in .env.",
+                    effective_max_tokens,
+                )
+            return choice["message"]["content"]
+

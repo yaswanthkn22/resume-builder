@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = "gemini-2.0-flash"
     GEMINI_THINKING_LEVEL: Literal["MINIMAL", "LOW", "MEDIUM", "HIGH"] | None = None
 
+    # Max Output Tokens per Provider (configured via environment variables)
+    DEEPSEEK_MAX_TOKENS: int = 8192
+    ANTHROPIC_MAX_TOKENS: int = 4096
+    OPENAI_MAX_TOKENS: int = 4096
+    GEMINI_MAX_TOKENS: int = 8192
+
     # Provider Rate Limits (RPM and Concurrency Ceilings)
     DEEPSEEK_MAX_RPM: int = 30
     DEEPSEEK_MAX_CONCURRENCY: int = 4

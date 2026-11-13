@@ -25,7 +25,7 @@ if (Test-Path "$scriptDir\venv\Scripts\python.exe") {
 }
 
 Write-Host "Using Python: $pythonExe" -ForegroundColor Cyan
-& $pythonExe "$scriptDir\deploy.py"
+& $pythonExe "$scriptDir\deploy.py" @args
 if ($LASTEXITCODE -ne 0) {
     Write-Host "`n[Deployment Failed] Check error output above." -ForegroundColor Red
     exit $LASTEXITCODE

@@ -5,6 +5,7 @@ from pydantic import ValidationError
 from pypdf.errors import PdfReadError
 
 from src.compiler.reference_layout import render_docx, render_typst
+from src.config import settings
 from src.models.reference import ResumeFacts, TailoredContent
 from src.prompts.manager import PromptManager
 
@@ -41,6 +42,7 @@ def profile_facts(profile):
 
 
 async def structured(provider, stage, model, payload):
+    effective_tokens = settings.DEEPSEEK_MAX_TOKENS if provider.provider_name == "DEEPSEEK" else 8192
     response = await provider.generate(
         stage=stage,
         messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
@@ -49,7 +51,7 @@ async def structured(provider, stage, model, payload):
             + json.dumps(model.model_json_schema())
         ),
         temperature=0.1 if stage == "extractor" else 0.4,
-        max_tokens=10000,
+        max_tokens=effective_tokens,
     )
     response = response.strip()
     if response.startswith("```") and response.endswith("```"):
