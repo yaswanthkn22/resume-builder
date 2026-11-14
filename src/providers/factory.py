@@ -88,9 +88,9 @@ class LLMProviderFactory:
     @classmethod
     def get_roles_models(cls) -> Dict[str, List[str]]:
         return {
-            "strategist": ["deepseek-reasoner", "claude-3-7-sonnet", "gpt-4o", "gemini-2.0-flash"],
-            "architect": ["claude-3-5-sonnet", "deepseek-chat", "gpt-4o", "gemini-2.0-flash"],
-            "critic": ["deepseek-chat", "claude-3-5-haiku", "gpt-4o-mini", "gemini-2.0-flash"],
+            "strategist": ["deepseek-reasoner", "claude-3-7-sonnet", "gpt-4o", settings.GEMINI_MODEL],
+            "architect": ["claude-3-5-sonnet", "deepseek-chat", "gpt-4o", settings.GEMINI_MODEL],
+            "critic": ["deepseek-chat", "claude-3-5-haiku", "gpt-4o-mini", settings.GEMINI_MODEL],
         }
 
     @classmethod
