@@ -26,7 +26,9 @@ class Settings(BaseSettings):
     DEEPSEEK_MODEL: str = "deepseek-reasoner"
     ANTHROPIC_MODEL: str = "claude-3-5-sonnet-20241022"
     OPENAI_MODEL: str = "gpt-4o"
-    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GOOGLE_CLOUD_PROJECT: str = ""
+    GOOGLE_CLOUD_LOCATION: str = "global"
+    GEMINI_MODEL: str = "gemini-3.8-flash"
     GEMINI_THINKING_LEVEL: Literal["MINIMAL", "LOW", "MEDIUM", "HIGH"] | None = None
 
     # Max Output Tokens per Provider (configured via environment variables)

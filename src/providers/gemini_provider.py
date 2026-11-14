@@ -1,9 +1,12 @@
 """Gemini provider using the GenerateContent REST API."""
 
+import asyncio
 import logging
 from typing import Dict, List, Optional
 
 import httpx
+import google.auth
+from google.auth.transport.requests import Request
 
 from src.config import settings
 from src.providers.base import ILLMProvider
@@ -21,7 +24,25 @@ class GeminiProvider(ILLMProvider):
     ):
         super().__init__(rate_limiter=rate_limiter)
         self.api_key = api_key
-        self.default_model = default_model or settings.GEMINI_MODEL or "gemini-2.0-flash"
+        self.default_model = default_model or settings.GEMINI_MODEL
+        self.project = settings.GOOGLE_CLOUD_PROJECT.strip()
+        self.location = settings.GOOGLE_CLOUD_LOCATION.strip() or "global"
+        self._credentials = None
+        self._auth_lock = asyncio.Lock()
+
+    def _vertex_headers(self, url: str) -> Dict[str, str]:
+        if self._credentials is None:
+            self._credentials, _ = google.auth.default(
+                scopes=["https://www.googleapis.com/auth/cloud-platform"]
+            )
+        headers = {}
+        self._credentials.before_request(Request(), "POST", url, headers)
+        return headers
+
+    @property
+    def _endpoint(self) -> str:
+        host = "aiplatform.googleapis.com" if self.location == "global" else f"{self.location}-aiplatform.googleapis.com"
+        return f"https://{host}/v1/projects/{self.project}/locations/{self.location}/publishers/google/models"
 
     @property
     def provider_name(self) -> str:
@@ -35,11 +56,13 @@ class GeminiProvider(ILLMProvider):
         temperature: float = 0.7,
         max_tokens: int = 4096,
     ) -> str:
-        if not self.api_key or "dummy" in self.api_key.lower():
+        if not self.project and (not self.api_key or "dummy" in self.api_key.lower()):
             raise ValueError("Gemini API key is not configured or dummy.")
 
         model_name = (model or self.default_model).removeprefix("models/")
-        config = {"temperature": temperature, "maxOutputTokens": max_tokens}
+        # Leave output length to Gemini's model default, including when callers
+        # supply max_tokens through the shared provider interface.
+        config = {"temperature": temperature}
         thinking_level = settings.GEMINI_THINKING_LEVEL
         if thinking_level and model_name.startswith("gemini-3"):
             config["thinkingConfig"] = {"thinkingLevel": thinking_level}
@@ -55,10 +78,18 @@ class GeminiProvider(ILLMProvider):
         if system_prompt:
             payload["systemInstruction"] = {"parts": [{"text": system_prompt}]}
 
+        if self.project:
+            url = f"{self._endpoint}/{model_name}:generateContent"
+            async with self._auth_lock:
+                headers = await asyncio.to_thread(self._vertex_headers, url)
+        else:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            headers = {"x-goog-api-key": self.api_key}
+
         async with httpx.AsyncClient(timeout=120) as client:
             response = await client.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
-                headers={"x-goog-api-key": self.api_key},
+                url,
+                headers=headers,
                 json=payload,
             )
         response.raise_for_status()

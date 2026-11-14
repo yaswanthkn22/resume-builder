@@ -16,7 +16,7 @@ Clean Strategy & Factory patterns decouple business logic from specific AI vendo
 * **DeepSeek:** `deepseek-reasoner` (R1) for JD reasoning, `deepseek-chat` (V3) for fast generation.
 * **Anthropic:** `claude-3-7-sonnet` / `claude-3-5-sonnet` for natural human voice and Typst design.
 * **OpenAI:** `gpt-4o`, `o3-mini` for structured generation.
-* **Google:** `gemini-2.0-flash` for high-throughput batching.
+* **Google:** `gemini-3.5-flash` through Vertex AI or the Gemini API.
 * **Mock:** Deterministic mock provider for local unit testing without API costs.
 
 ---
@@ -84,6 +84,27 @@ DEFAULT_CRITIC_PROVIDER=DEEPSEEK
 uvicorn main:app --reload --port 8001
 ```
 Open [`http://localhost:8001/docs`](http://localhost:8001/docs) to access the interactive Swagger documentation.
+
+### Gemini with Google Cloud
+
+Set these values in `.env`:
+
+```env
+GOOGLE_CLOUD_PROJECT=project-c273364f-1955-4961-95a
+GOOGLE_CLOUD_LOCATION=global
+GEMINI_MODEL=gemini-3.5-flash
+```
+
+When `GOOGLE_CLOUD_PROJECT` is set, Gemini uses Vertex AI with Application
+Default Credentials. For local development, run
+`gcloud auth application-default login`. On Google Cloud, use the workload's
+service account with permission to invoke Vertex AI and enable the Vertex AI
+API in the project. No Gemini API key is needed for this path.
+
+Select `GEMINI` for the desired `DEFAULT_*_PROVIDER` stages or request provider.
+Gemini requests omit the output token limit and use the model's default.
+To use a Gemini API key instead, leave `GOOGLE_CLOUD_PROJECT` empty and set
+`GEMINI_API_KEY`.
 
 ## Reference-format PDF and optional Word
 
