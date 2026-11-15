@@ -1,18 +1,21 @@
 """Gemini provider using the GenerateContent REST API."""
 
 import asyncio
+import json
 import logging
 from typing import Dict, List, Optional
 
 import httpx
 import google.auth
 from google.auth.transport.requests import Request
+from google.oauth2 import service_account
 
 from src.config import settings
 from src.providers.base import ILLMProvider
 from src.providers.rate_limiter import ProviderRateLimiter
 
 logger = logging.getLogger("uvicorn.error")
+_VERTEX_SCOPES = ["https://www.googleapis.com/auth/cloud-platform"]
 
 
 class GeminiProvider(ILLMProvider):
@@ -27,14 +30,23 @@ class GeminiProvider(ILLMProvider):
         self.default_model = default_model or settings.GEMINI_MODEL
         self.project = settings.GOOGLE_CLOUD_PROJECT.strip()
         self.location = settings.GOOGLE_CLOUD_LOCATION.strip() or "global"
+        self.service_account_json = settings.GOOGLE_SERVICE_ACCOUNT_JSON.strip()
         self._credentials = None
         self._auth_lock = asyncio.Lock()
 
     def _vertex_headers(self, url: str) -> Dict[str, str]:
         if self._credentials is None:
-            self._credentials, _ = google.auth.default(
-                scopes=["https://www.googleapis.com/auth/cloud-platform"]
-            )
+            if self.service_account_json:
+                try:
+                    info = json.loads(self.service_account_json)
+                except json.JSONDecodeError as exc:
+                    raise ValueError("Invalid GOOGLE_SERVICE_ACCOUNT_JSON payload.") from exc
+                self._credentials = service_account.Credentials.from_service_account_info(
+                    info,
+                    scopes=_VERTEX_SCOPES,
+                )
+            else:
+                self._credentials, _ = google.auth.default(scopes=_VERTEX_SCOPES)
         headers = {}
         self._credentials.before_request(Request(), "POST", url, headers)
         return headers

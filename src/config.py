@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     OPENAI_MODEL: str = "gpt-4o"
     GOOGLE_CLOUD_PROJECT: str = ""
     GOOGLE_CLOUD_LOCATION: str = "global"
+    GOOGLE_SERVICE_ACCOUNT_JSON: str = ""
     GEMINI_MODEL: str = "gemini-3.8-flash"
     GEMINI_THINKING_LEVEL: Literal["MINIMAL", "LOW", "MEDIUM", "HIGH"] | None = None
 

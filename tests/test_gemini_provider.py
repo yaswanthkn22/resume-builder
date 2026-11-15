@@ -15,6 +15,7 @@ from src.providers.gemini_provider import GeminiProvider
 async def test_vertex_uses_adc_without_output_token_limit(monkeypatch, location, host):
     monkeypatch.setattr(settings, 'GOOGLE_CLOUD_PROJECT', 'test-project')
     monkeypatch.setattr(settings, 'GOOGLE_CLOUD_LOCATION', location)
+    monkeypatch.setattr(settings, 'GOOGLE_SERVICE_ACCOUNT_JSON', '')
     credentials = Mock()
     credentials.before_request.side_effect = lambda request, method, url, headers: headers.update(
         {'authorization': 'Bearer test-token'}
@@ -64,3 +65,40 @@ async def test_missing_key_without_project_fails(monkeypatch):
     monkeypatch.setattr(settings, 'GOOGLE_CLOUD_PROJECT', '')
     with pytest.raises(ValueError, match='not configured or dummy'):
         await GeminiProvider(api_key='').generate(messages=[])
+
+
+@pytest.mark.asyncio
+async def test_vertex_uses_service_account_json_when_configured(monkeypatch):
+    sa_payload = '{"type":"service_account","project_id":"test-project","client_email":"sa@test.iam.gserviceaccount.com","private_key":"k"}'
+    monkeypatch.setattr(settings, 'GOOGLE_CLOUD_PROJECT', 'test-project')
+    monkeypatch.setattr(settings, 'GOOGLE_CLOUD_LOCATION', 'global')
+    monkeypatch.setattr(settings, 'GOOGLE_SERVICE_ACCOUNT_JSON', sa_payload)
+    credentials = Mock()
+    credentials.before_request.side_effect = lambda request, method, url, headers: headers.update(
+        {'authorization': 'Bearer sa-token'}
+    )
+    from_info = Mock(return_value=credentials)
+    adc = Mock(side_effect=AssertionError('ADC should not be called when GOOGLE_SERVICE_ACCOUNT_JSON is set'))
+    monkeypatch.setattr('src.providers.gemini_provider.service_account.Credentials.from_service_account_info', from_info)
+    monkeypatch.setattr('src.providers.gemini_provider.google.auth.default', adc)
+
+    async def post(client, url, *, headers, json):
+        assert headers == {'authorization': 'Bearer sa-token'}
+        return httpx.Response(200, request=httpx.Request('POST', url), json={
+            'candidates': [{'content': {'parts': [{'text': 'Tailored'}]}}]
+        })
+
+    monkeypatch.setattr(httpx.AsyncClient, 'post', post)
+    provider = GeminiProvider(api_key='', default_model='gemini-3.8-flash')
+    assert await provider.generate(messages=[{'role': 'user', 'content': 'hello'}]) == 'Tailored'
+    from_info.assert_called_once()
+    assert from_info.call_args.args[0]['project_id'] == 'test-project'
+
+
+@pytest.mark.asyncio
+async def test_invalid_service_account_json_fails_cleanly(monkeypatch):
+    monkeypatch.setattr(settings, 'GOOGLE_CLOUD_PROJECT', 'test-project')
+    monkeypatch.setattr(settings, 'GOOGLE_SERVICE_ACCOUNT_JSON', '{not-json')
+    provider = GeminiProvider(api_key='', default_model='gemini-3.8-flash')
+    with pytest.raises(ValueError, match='Invalid GOOGLE_SERVICE_ACCOUNT_JSON'):
+        await provider.generate(messages=[{'role': 'user', 'content': 'hello'}])
