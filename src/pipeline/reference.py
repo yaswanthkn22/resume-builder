@@ -4,7 +4,7 @@ import json
 from pydantic import ValidationError
 from pypdf.errors import PdfReadError
 
-from src.compiler.reference_layout import render_docx, render_typst
+from src.compiler.reference_layout import fit_typst_layout, render_docx
 from src.config import settings
 from src.models.reference import ResumeFacts, TailoredContent
 from src.prompts.manager import PromptManager
@@ -73,16 +73,20 @@ async def tailor_reference(orchestrator, *, base_profile=None, resume_text=None,
             raise ReferenceError(413, "The resume PDF must be 10 MB or smaller.")
     provider = orchestrator.strategist._get_provider(options)
     try:
-        if base_profile:
+        if base_profile and base_profile.work_experiences:
             facts = profile_facts(base_profile)
             background = base_profile.model_dump(exclude={"email", "phone", "full_name"})
         else:
             if resume_pdf_bytes is not None and not resume_text:
                 resume_text = orchestrator.extract_text_from_pdf(resume_pdf_bytes)
             if not (resume_text or "").strip():
+                if base_profile:
+                    raise ReferenceError(422, "Could not read the candidate and work history from the resume.")
                 raise ReferenceError(422, "The resume contains no readable text. Upload a text-based PDF.")
             facts = await structured(provider, "extractor", ResumeFacts, {"resume": resume_text})
             background = resume_text
+    except ReferenceError:
+        raise
     except (PdfReadError, ValidationError, ValueError):
         raise ReferenceError(422, "Could not read the candidate and work history from the resume.") from None
 
@@ -101,8 +105,7 @@ async def tailor_reference(orchestrator, *, base_profile=None, resume_text=None,
             payload["feedback"] = "Return nine distinct summary bullets and ten distinct bullets per source position."
             continue
 
-        markup = render_typst(facts, content)
-        compiled = await orchestrator.compiler.compile(markup)
+        layout, markup, compiled = await fit_typst_layout(facts, content, orchestrator.compiler)
         if not compiled.success or not compiled.pdf_bytes:
             raise ReferenceError(500, "The CV PDF could not be rendered.")
         audit = await orchestrator.critic.audit(
@@ -123,6 +126,6 @@ async def tailor_reference(orchestrator, *, base_profile=None, resume_text=None,
                 compilation_time_ms=compiled.compilation_time_ms,
                 page_count=compiled.page_count,
                 evaluation_summary=f"Quality score {audit.overall_score}/100 after {iteration} iteration(s).",
-                docx_bytes=render_docx(facts, content) if include_docx else None,
+                docx_bytes=render_docx(facts, content, layout=layout) if include_docx else None,
             )
         payload["feedback"] = audit.critique_for_generator or "Improve alignment and specificity within each role."

@@ -247,3 +247,28 @@ async def test_tailor_upload_multipart():
         from docx import Document
         word = Document(io.BytesIO(base64.b64decode(res_json["data"]["docx_base64"])))
         assert any("Alex Morgan" in paragraph.text for paragraph in word.paragraphs)
+
+
+@pytest.mark.asyncio
+async def test_tailor_empty_work_experiences_falls_back_to_pdf_or_text():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        from src.compiler.typst_compiler import TypstCompiler
+        fixture = await TypstCompiler().compile("Madhu Patnam\n\nQA Automation Engineer at Acme")
+        assert fixture.success
+
+        payload = {
+            "base_profile": {
+                "fullName": "Madhu Patnam",
+                "email": "madhu@example.com",
+                "workExperiences": [],
+            },
+            "base_resume_pdf_base64": base64.b64encode(fixture.pdf_bytes).decode("ascii"),
+            "job_description": "Seeking QA Automation Engineer with Playwright and Selenium experience.",
+        }
+
+        response = await ac.post("/api/v1/tailor", json=payload, headers=AUTH_HEADER)
+        assert response.status_code == 200
+        res_json = response.json()
+        assert res_json["success"] is True
+        assert len(res_json["data"]["pdf_base64"]) > 0
+

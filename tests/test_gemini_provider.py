@@ -102,3 +102,40 @@ async def test_invalid_service_account_json_fails_cleanly(monkeypatch):
     provider = GeminiProvider(api_key='', default_model='gemini-3.8-flash')
     with pytest.raises(ValueError, match='Invalid GOOGLE_SERVICE_ACCOUNT_JSON'):
         await provider.generate(messages=[{'role': 'user', 'content': 'hello'}])
+
+
+def test_gemini_provider_reuses_http_client_per_event_loop(monkeypatch):
+    """GeminiProvider should reuse one keep-alive AsyncClient per running event loop."""
+    import asyncio
+    import httpx
+    from src.providers.gemini_provider import GeminiProvider
+
+    seen_clients = []
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}
+
+    async def fake_post(self, url, headers=None, json=None):
+        seen_clients.append(self)
+        return FakeResponse()
+
+    GeminiProvider._shared_http_clients = {}
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+
+    async def call_twice():
+        p1 = GeminiProvider(api_key="test-key")
+        p2 = GeminiProvider(api_key="test-key")
+        await p1.generate([{"role": "user", "content": "hi"}], system_prompt="s")
+        await p2.generate([{"role": "user", "content": "hi"}], system_prompt="s")
+
+    asyncio.run(call_twice())
+    asyncio.run(call_twice())
+
+    assert len(seen_clients) == 4
+    assert seen_clients[0] is seen_clients[1]
+    assert seen_clients[2] is seen_clients[3]
+    assert seen_clients[0] is not seen_clients[2]

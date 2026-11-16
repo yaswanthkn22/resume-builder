@@ -98,12 +98,12 @@ class GeminiProvider(ILLMProvider):
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
             headers = {"x-goog-api-key": self.api_key}
 
-        async with httpx.AsyncClient(timeout=120) as client:
-            response = await client.post(
-                url,
-                headers=headers,
-                json=payload,
-            )
+        client = self._get_http_client()
+        response = await client.post(
+            url,
+            headers=headers,
+            json=payload,
+        )
         response.raise_for_status()
         candidates = response.json().get("candidates") or []
         parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
@@ -111,3 +111,25 @@ class GeminiProvider(ILLMProvider):
         if not result.strip():
             raise RuntimeError("Gemini returned no text.")
         return result
+
+    @classmethod
+    def _get_http_client(cls) -> httpx.AsyncClient:
+        """Return a per-event-loop keep-alive HTTP client for Gemini requests."""
+        clients = cls.__dict__.get("_shared_http_clients")
+        if clients is None:
+            clients = {}
+            cls._shared_http_clients = clients
+        loop = asyncio.get_running_loop()
+        for key in [k for k, (saved_loop, _) in clients.items() if saved_loop.is_closed()]:
+            clients.pop(key, None)
+        entry = clients.get(id(loop))
+        if (
+            entry is None
+            or entry[0] is not loop
+            or entry[1].is_closed
+            or type(entry[1]) is not httpx.AsyncClient
+        ):
+            async_client = httpx.AsyncClient(timeout=120)
+            clients[id(loop)] = (loop, async_client)
+            return async_client
+        return entry[1]
